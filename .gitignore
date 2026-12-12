@@ -1,0 +1,6 @@
+node_modules/
+boards/
+build/
+*.zip
+*.webm
+.qa/
