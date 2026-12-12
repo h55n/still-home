@@ -4,17 +4,18 @@ import {house} from './house.js'
 import {garden} from './garden.js'
 import {village} from './village.js'
 import {land,wind} from './land.js'
+import {keepsakes} from './keepsakes.js'
 import {person} from './person.js'
 export function view(site,block){
  const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-10,10,6,-6,.1,150)
  const shell=kit.group(scene),inside=kit.group(scene),base=kit.group(scene)
- console.log(performance.now(), "house");const home=house({...kit,site,block,base,shell,inside})
+ const home=house({...kit,site,block,base,shell,inside})
  home.paint.forEach(m=>m.material=m.material.clone())
  for(let g of [shell,inside,base])kit.batch(g)
- console.log(performance.now(),"land");const landscape=land(scene,block),grow=garden(scene,site,block)
- console.log(performance.now(),"village");village(scene,block,site)
+ const landscape=land(scene,block),grow=garden(scene,site,block)
+ village(scene,block,site)
  const electric=[]
  for(let g of [base,inside,shell])g.traverse(m=>{if(m.material?.isMeshBasicMaterial)electric.push(m.material)})
  // Open a small sightline through tall foreground objects behind the walker.
@@ -39,10 +40,12 @@ export function view(site,block){
   let mist=new T.Sprite(new T.SpriteMaterial({map:kit.halo,color:0xff9d47,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   mist.scale.setScalar(6);mist.position.set(x,1.95,z);shell.add(mist)
  }
- const walk=person(scene)
+ const animateHome=keepsakes(inside,shell,scene),walk=person(scene)
  const sky=new T.HemisphereLight(0xc9dafa,0xaca084,1),sun=new T.DirectionalLight(0xffdaa1,2)
  scene.add(sky,sun,sun.target)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,far:85});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035;sun.shadow.bias=-.00018
+ const island=new T.PointLight(0x9bf5c5,34,8,1.68)
+ island.position.set(10,3.62,24);scene.add(island)
  const lamps=[]
  for(let [x,y,z,w] of [[-3.5,2.23,-2.8,23],[4.41,1.58,-3.73,13],[-3.86,1.64,.9,17],[1.31,2.1,4.9,19],[2,2.36,1.8,9],[0,1,0,6]]){
   let light=new T.PointLight(0xffb25e,w,6.8,1.7)
@@ -63,7 +66,7 @@ export function view(site,block){
   wind.value=time+=dt
   const {x,z,minute,weather}=s
   const floor=Math.abs(x)<6&&Math.abs(z)<4.56||Math.abs(x)<2.3&&z>4&&z<6.6?.15:0
-  walk(s,dt,vx,vz,floor);grow(s)
+  walk(s,dt,vx,vz,floor);grow(s);animateHome(s,time)
   const cut=(Math.abs(x)<6.05&&Math.abs(z)<4.58)||(Math.abs(x)<2&&z>4&&z<5.8)
   shell.visible=!cut;inside.visible=cut
   focus.value.set(x,.98,z)
@@ -80,7 +83,7 @@ export function view(site,block){
   cam.position.copy(center).add(new T.Vector3(34,31,38));cam.lookAt(center)
   const day=T.MathUtils.smoothstep(Math.sin((minute-360)*Math.PI/720),-.22,.48)
   const wet=['Rain','Storm','Snow'].includes(weather),snow=weather==='Snow',storm=weather==='Storm'
-  sky.color.copy(skyNight).lerp(skyDay,day);sky.intensity=.66+day*(wet?.96:1.16)
+  island.intensity=36*(1-day);sky.color.copy(skyNight).lerp(skyDay,day);sky.intensity=.66+day*(wet?.96:1.16)
   sky.groundColor.set(0x4c5064).lerp(new T.Color(0xbba885),day)
   sun.color.set(0x82afff).lerp(new T.Color(minute>970||minute<480?0xffbf76:0xffe0ab),day)
   sun.intensity=.68+day*(weather==='Clear'?2.22:.7)+(storm&&time%13<.14?4:0)
@@ -114,7 +117,10 @@ export function view(site,block){
    }
    rainGeo.attributes.position.needsUpdate=true
   }
+  if(!high && (sun.userData.cut!==cut || Math.hypot(x-(sun.userData.x??0),z-(sun.userData.z??0))>6)){
+   renderer.shadowMap.needsUpdate=true;Object.assign(sun.userData,{cut,x,z})
+  }
   renderer.render(scene,cam)
  }
- console.log(performance.now(),"ready");return {scene,cam,render,renderer}
+ return {scene,cam,render,renderer}
 }

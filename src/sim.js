@@ -146,7 +146,7 @@ export function summary(s,id) {
     'Water '+percent(p.moisture)+' · Soil '+percent(p.soil)+' · Seeds '+s.bag.seeds].join('\n')
   if(sites[id])return s.found.includes(id)?sites[id][1]:'There might still be something here.'
   switch(id){
-    case 'journal':return [...s.log,...s.found.map(k=>sites[k][1])].join('\n')
+    case 'journal':return ['Bedroom gallery · '+s.found.length+' / 6 places',...s.log,...s.found.map(k=>sites[k][1])].join('\n')
     case 'event':return s.warning?'By 22:00 · '+incidents[s.event][0]+'\n'+(inside(s)?'Choose a way to protect the house.':'Return inside to respond.'):'A quiet moment.'
     case 'bed':return 'Energy '+percent(s.energy)+' · Sleep until 07:00'+(s.warning?'\nSleeping now leaves the house exposed.':s.minute<1140?'\nCheck for shelter warnings at 19:00 before turning in.':'')
     case 'home':return [
@@ -191,7 +191,10 @@ export function actions(s,id) {
     const full=count(items)>room(s)
     add(first?'Search carefully':'Gather supplies',days>0?'Try again on day '+(s.day+days):full?'Free '+(count(items)-room(s))+' pack spaces':list(items),()=>{
       for(const [k,n] of Object.entries(items))b[k]+=n
-      if(first){s.found.push(id);note(s,story)}
+      if(first){
+        s.found.push(id);note(s,story)
+        if(s.found.length===6)note(s,'Six little prints on the bedroom wall. I know the valley by heart again.')
+      }
       s.searched[id]=s.day
       tick(s,25)
       return note(s,'Found '+list(items))
@@ -287,6 +290,10 @@ export function actions(s,id) {
       add('Nap','2 hours',()=>{tick(s,120,true)})
       break
     case 'sofa':
+      add('Sit with Pip',s.pipDay===s.day?'Curled up asleep':'20 min · lift spirits',()=>{
+        tick(s,20);s.pipDay=s.day;lift('morale',14)
+        return note(s,'Pip rested one paw on my wrist. The whole house went quiet.')
+      },s.pipDay===s.day)
       add('Read a chapter','1 hour · lift spirits',()=>{tick(s,60);lift('morale',16);lift('energy',10)})
       add('Watch the sky','3 hours',()=>{tick(s,180);lift('morale',8)})
       break

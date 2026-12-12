@@ -14,6 +14,7 @@ for(let side of [-1,1]){
 }
 block(0,-4.5,12,.18)
 function blocked(x,z,r=.24){
+ if(s.capacity>12&&Math.hypot(x-3.37,z-5.5)<.54+r)return true
  return Math.max(Math.abs(x),Math.abs(z))>48||walls.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)
 }
 const game=view((id,name,x,z)=>sites.push({id,name,x,z}),block)
@@ -76,7 +77,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 window.addEventListener('blur',()=>keys.clear())
-window.addEventListener('pagehide',()=>{if(playing)save(s)})
+window.addEventListener('pagehide',()=>{if(playing&&!document.querySelector("#overlay").classList.contains("title"))save(s)})
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.16)
 window.addEventListener('mousemove',e=>{
  if(!build)return
@@ -95,7 +96,7 @@ function frame(now){
  const paused=ui.paused()||!!build||document.hidden
  let vx=0,vz=0
  if(!paused){
-  for(let key of keys){let [u,v]=axis(key);vx+=.745*u+.667*v;vz+=.745*v-.667*u}
+  for(let key of keys){let [u,v]=axis(key);vx+=.7071*(u+v);vz+=.7071*(v-u)}
   const speed=(keys.has('shift')?5.6:3.4)/Math.max(1,Math.hypot(vx,vz));vx*=speed;vz*=speed
   for(let i=0;i<4;i++){
    if(!blocked(s.x+vx*dt/4,s.z))s.x+=vx*dt/4;else vx=0

@@ -47,7 +47,7 @@ export function land(scene,block){
  let canopy=[],blades=[],trunks=group(scene)
  for(let i=0;i<410;i++){
   let x=r()*114-57,z=r()*114-57
-  if(i<6)[x,z]=[[-9,1],[-7,-7],[3,-9],[14,-4],[-14,8],[16,8]][i]
+  if(i<6)[x,z]=[[-9,1],[-7,-7],[3,-9],[14,-4],[-14,8],[21,7]][i]
   if(Math.abs(x+23)<6&&Math.abs(z-2)<6||Math.abs(z-13)<5||Math.abs(x+32)<3||i>=6&&Math.abs(x)<17&&Math.abs(z)<11||x>17&&z<-8||Math.abs(z-24)<7||z< -17&&Math.abs(x)<17)continue
   let h=4+r()*5
   block(x,z,.48,.48);cyl(trunks,x,h*.33,z,.1,.34,h*.66,'#47372b')

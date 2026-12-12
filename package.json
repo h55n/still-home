@@ -1,4 +1,14 @@
 {
+  "name": "still-home",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tests/sim.mjs",
+    "verify": "npm run build && npm test && node tests/render.mjs",
+    "record": "node tools/record.mjs"
+  },
   "dependencies": {
     "esbuild": "0.25.12",
     "playwright-core": "1.56.1",

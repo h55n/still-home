@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "files": [
+        "src/house.js",
+        "src/kit.js",
+        "src/person.js",
+        "src/garden.js",
+        "src/keepsakes.js",
+        "src/village.js",
+        "src/land.js",
+        "src/view.js"
+      ],
+      "source": "original project",
+      "content": "geometry, procedural surface and vegetation textures, animation, lighting",
+      "license": "project"
+    },
+    {
+      "files": [
+        "src/audio.js",
+        "src/ui.js",
+        "src/style.css",
+        "src/sim.js"
+      ],
+      "source": "original project",
+      "content": "synthesis, score, interface, SVG, writing",
+      "license": "project"
+    },
+    {
+      "files": [
+        "screenshots/*"
+      ],
+      "source": "project runtime",
+      "license": "project"
+    },
+    {
+      "files": [
+        "build/Still Home.html"
+      ],
+      "source": "https://www.npmjs.com/package/three/v/0.180.0",
+      "modifications": "bundled minified library",
+      "license": "MIT",
+      "notice": "build/Three-LICENSE.txt"
+    }
+  ]
+}

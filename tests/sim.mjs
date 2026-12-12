@@ -8,6 +8,10 @@ function act(id,start,state=s) {
   assert.ok(a && !a.disabled,JSON.stringify({id,start,summary:summary(state,id),a}))
   assert.equal(typeof a.run(),'string')
 }
+const companion=fresh()
+act('sofa','Sit with Pip',companion)
+assert.equal(companion.pipDay,1)
+assert.ok(actions(companion,'sofa')[0].disabled)
 assert.equal(load(),null)
 assert.equal(season(s),'Spring')
 assert.equal(s.minute,1100)
