@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, box, ball, cyl, batch, shade } from './kit.js'
+import { group, box, ball, cyl, batch } from './kit.js'
 
 // The walker faces local +Z. Segment lengths and pivot heights are in metres.
 export function person(scene) {
@@ -8,8 +8,7 @@ export function person(scene) {
   const mustard='#bd853a', canvas='#d39c48', ochre='#99602f', belt='#573321',
     trouser='#39434a', boot='#382b25', sole='#252224', hair='#46302a',
     skin='#c48965', skinLight='#d69d78', scarf='#8f392f', brass='#b09566'
-  shade(root,0,.018,0,1.44,1.2)
-  shade(root,0,.019,0,.76,.56)
+  root.name='Walker'
   pelvis.position.y=.835
   ball(pelvis,0,.021,0,.19,.123,.132,trouser)
   cyl(coat,0,.283,0,.18,.215,.53,mustard,16).scale.z*=.76
@@ -80,9 +79,39 @@ export function person(scene) {
   })
   for(const part of [head,coat,pelvis]){batch(part);part.userData.dynamic=true}
   let phase=0,elapsed=0,gait=0,facing=.65
-  // Cached static shadow maps must not retain the moving walker. SSAO and the foot shadows follow the gait.
-  root.traverse(o=>{o.castShadow=false;o.layers.set(1)})
-  return (s,dt,vx,vz,floor)=>{
+  // Layer two is the moving caster pass, separate from the baked world.
+  root.traverse(o=>{o.castShadow=false;o.layers.set(1);o.layers.enable(2)})
+  // Submit the same posed instances to both the beauty and shadow cameras.
+  // Keep the pivots, but combine rigid pieces that share geometry.
+  const pieces=new Map(),matrix=new T.Matrix4()
+  root.traverse(o=>{
+    if(!o.isInstancedMesh)return
+    const list=pieces.get(o.geometry)||[]
+    for(let i=0;i<o.count;i++){
+      const local=new T.Matrix4(),color=new T.Color()
+      o.getMatrixAt(i,local);o.getColorAt(i,color)
+      list.push({part:o,local,color})
+    }
+    pieces.set(o.geometry,list)
+  })
+  const groups=[]
+  for(const [geometry,list] of pieces){
+    const mesh=new T.InstancedMesh(geometry,list[0].part.material,list.length)
+    mesh.frustumCulled=false;mesh.receiveShadow=true
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.layers.set(1);mesh.layers.enable(2)
+    list.forEach(({part,color},i)=>{mesh.setColorAt(i,color);part.visible=false})
+    scene.add(mesh);groups.push({mesh,list})
+  }
+  const bulb=ball(coat,.225,.42,-.207,.047,.078,.047,brass)
+  bulb.material=new T.MeshStandardMaterial({color:0xad7441,emissive:0xffc67e})
+  bulb.layers.set(1);bulb.castShadow=false;bulb.userData.bulb=true
+  const lantern=new T.PointLight(0xffcc91,0,6,2)
+  lantern.name='Pack lamp';lantern.position.set(.34,.49,-.26)
+  coat.add(lantern);lantern.layers.set(1)
+  return (s,dt,vx,vz,floor,dusk)=>{
+    lantern.intensity=dusk*1.65
+    bulb.material.emissiveIntensity=dusk*2.1
     root.position.set(s.x,floor,s.z)
     const speed=Math.hypot(vx,vz)
     if(speed>.05)facing=Math.atan2(vx,vz)
@@ -107,6 +136,12 @@ export function person(scene) {
       foot.rotation.x=-thigh.rotation.x-shin.rotation.x+lift*.16
       arm.rotation.x=swing*.421+.082
       elbow.rotation.x=-.193-.37*gait+.023*breath
+    }
+
+    root.updateWorldMatrix(true,true)
+    for(const {mesh,list} of groups){
+      list.forEach(({part,local},i)=>mesh.setMatrixAt(i,matrix.multiplyMatrices(part.matrixWorld,local)))
+      mesh.instanceMatrix.needsUpdate=true
     }
   }
 }

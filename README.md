@@ -1,4 +1,7 @@
 # STILL HOME • Alder Vale
+
+**Graphics test candidate.** The no-regression gate is still open. On the Intel UHD test system at 1080p, stationary frames averaged 18.92 ms compared with 18.48 ms before. Walking averaged 21.09 ms compared with 20.24 ms before. See [measurements](docs/Verification.md). The prior Still-Home-30-Days.zip remains the reference release.
+
 The world ended. Life didn’t.
 
 **Thirty-day desktop slice.** Extract the archive, then double-click **build/Still Home.html** in Chrome on Windows with WebGL 2 enabled. No server, login, installer or network needed. Wait for the cottage to appear, then choose New game.
@@ -30,4 +33,9 @@ Use Node 24 with npm on Windows. Run `./setup.ps1` in PowerShell, or `npm ci --i
 See docs/Direction.md for the viewing log and engine decision, docs/Systems.md for game design and architecture, docs/Verification.md for QA, HANDOFF.md for known issues and ROADMAP.md for priorities.
 
 ## Runtime evidence
-After building, run `node tests/month.mjs` for the accelerated playthrough and `node tests/failure.mjs` for controlled graphics, needs and menu scenarios. See [captured checks](screenshots/checks/index.html), [matching views](screenshots/slice-comparison.jpg) and [test notes](docs/Verification.md). The older comparison.jpg documents the previous lighting pass. Distribution archive is Still-Home-30-Days.zip.
+After building, run `node tests/month.mjs` for the accelerated playthrough and `node tests/failure.mjs` for controlled graphics, needs and menu scenarios. See [captured checks](screenshots/checks/index.html), [matching views](screenshots/light/comparison.jpg) and [test notes](docs/Verification.md). The older comparison.jpg documents the previous lighting pass. Distribution archive is Still-Home-Light.zip.
+
+## Graphics and sound pass
+At night the pack lamp comes on outdoors. The porch door swings as you approach. Heat the house from the porch cabinet to see the range glow and steam above the kettle. Tune the radio to light its dial. The four sound controls can all be turned down to zero. The wheel changes the view scale without rotating the camera.
+
+See [lighting evidence](screenshots/light/index.html) and [verification](docs/Verification.md). Run `node tests/light.mjs` after building to capture deterministic weather, zoom, sound and precipitation checks. Run `node tests/perf.mjs --repeat` for three 1080p samples. The optional --before flag on these scripts expects the earlier playable at .qa/baseline/build/Still Home.html. Use --sustained to warm up for 120 frames and measure 900 frames each at rest and walking.

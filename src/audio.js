@@ -1,5 +1,6 @@
+import {roomAt} from './valley.js'
 // All sources are local oscillators or filtered, non-periodic sections of noise.
-let ctx, white, bus, beds, music, ambient, effects
+let snowFilter,ctx, white, bus, beds, music, ambient, effects
 let step=0, clock=0, bird=2, thunder=5, drop=0, beat=0, bar=0, previous=null, lastUI=0.5
 const random=(lo,hi)=>lo+Math.random()*(hi-lo)
 const gain=(to,value=0)=>{
@@ -24,19 +25,25 @@ function init(){
   ctx=new AudioContext()
   const limit=ctx.createDynamicsCompressor()
   limit.threshold.value=-14
+  snowFilter=ctx.createBiquadFilter()
+  snowFilter.type='lowpass'
+  snowFilter.frequency.value=20000
+  snowFilter.connect(limit)
   limit.connect(ctx.destination)
   bus=gain(limit,0.85)
   music=gain(bus)
-  ambient=gain(bus)
-  effects=gain(bus)
+  ambient=gain(snowFilter,.0)
+  effects=gain(snowFilter)
   white=ctx.createBuffer(1,Math.floor(ctx.sampleRate*4.75),ctx.sampleRate)
   const data=white.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=random(-1,1)
-  beds={wind:gain(ambient),leaves:gain(ambient),rain:gain(ambient),roof:gain(ambient),static:gain(music),hum:gain(ambient)}
+  beds={wind:gain(ambient),leaves:gain(ambient),rain:gain(ambient),roof:gain(ambient),glass:gain(ambient),kettle:gain(effects),static:gain(music),hum:gain(ambient)}
   noise(beds.wind,'lowpass',260)
   noise(beds.leaves,'bandpass',1250,0.5)
   noise(beds.rain,'highpass',1800)
-  noise(beds.roof,'bandpass',710)
+  noise(beds.roof,'bandpass',540)
+  noise(beds.glass,'bandpass',2430,3.8)
+  noise(beds.kettle,'bandpass',3640,5.2)
   noise(beds.static,'bandpass',3100)
   const fridge=ctx.createOscillator()
   fridge.type='triangle'
@@ -71,6 +78,7 @@ export function sound(s) {
   if(!ctx)init()
   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
   const v=s?.settings?.ui ?? lastUI
+  if(!v)return
   tone(bus,650,420,0.065*v,0.09)
   rustle(bus,1700,v*0.11,0.085)
 }
@@ -97,6 +105,8 @@ export function listen(s,dt,walking,paused) {
   lastUI=s.settings.ui ?? 0.5
   if(!ctx || ctx.state!=='running')return
   const home=Math.abs(s.x)<6 && Math.abs(s.z)<4.5
+  const sheltered=home||!!roomAt(s.x,s.z)
+  snowFilter.frequency.setTargetAtTime(!sheltered&&s.weather==='Snow'?1100:20000,ctx.currentTime,.17)
   const storm=s.weather==='Storm'
   const wet=storm || s.weather==='Rain'
   const p=paused?0.36:1, t=ctx.currentTime
@@ -109,19 +119,22 @@ export function listen(s,dt,walking,paused) {
   smooth(beds.static,0.022)
   smooth(beds.wind,(home?0.18:0.43)*gust*(storm?2:1))
   smooth(beds.leaves,(home?0.008:0.062)*gust)
-  smooth(beds.rain,wet?(home?0.016:0.053)*(storm?1.5:1):0)
-  smooth(beds.roof,wet && home?(storm?0.21:0.12):0)
+  beds.rain.gain.cancelScheduledValues(t)
+  beds.rain.gain.setValueAtTime(sheltered||!wet?0:storm?.0795:.053,t)
+  smooth(beds.glass,wet&&sheltered?(storm?.082:.045):0)
+  smooth(beds.kettle,home&&s.heater?.124/(1+Math.hypot(s.x+4.53,s.z+3.67)*.68):0)
+  smooth(beds.roof,wet && sheltered?(storm?0.21:0.12):0)
   smooth(beds.hum,home && s.power>0?0.017:0)
   if(paused)return
-  if(previous!==null && previous!==home) {
+  if(previous!==null && previous!==sheltered) {
     tone(effects,308,110,0.11,0.35)
     rustle(effects,580,0.2,0.3)
   }
-  previous=home
+  previous=sheltered
   step=Math.max(0,step-dt)
   if(walking && !step){
     step=0.34
-    rustle(effects,home?650:wet?1100:2100,0.19,home?0.15:0.27,random(-0.15,0.15))
+    rustle(effects,sheltered?650:wet?1100:2100,0.19,home?0.15:0.27,random(-0.15,0.15))
     tone(effects,random(120,155),64,home?0.125:0.072,0.26)
   }
   if(home && (clock-=dt)<=0){
@@ -130,7 +143,8 @@ export function listen(s,dt,walking,paused) {
   }
   if(wet && (drop-=dt)<=0){
     drop=random(0.055,0.41)
-    rustle(ambient,random(900,4200),random(0.03,0.11),0.14,random(-1,1))
+    if(sheltered)rustle(beds.glass,random(1850,3100),.75,.095,random(-1,1))
+    else rustle(beds.rain,random(900,4200),random(.56,1.8),.14,random(-1,1))
   }
   if(storm && (thunder-=dt)<=0){
     thunder=random(9,24)
@@ -144,4 +158,12 @@ export function listen(s,dt,walking,paused) {
     tone(ambient,f*1.3,f*0.88,v,0.33,0.23,x,'sine',0.06)
   }
   if(s.radio && (beat-=dt)<=0){beat+=0.51;radioNote(pan)}
+}
+
+// Measured graph levels for the offline review harness.
+export function mix(){
+ if(!beds)return null
+ return Object.fromEntries([...Object.entries(beds).map(([k,v])=>[k,v.gain.value]),
+  ['lowpassHz',snowFilter.frequency.value],['music',music.gain.value],
+  ['effects',effects.gain.value],['ambient',ambient.gain.value],['ui',lastUI]])
 }

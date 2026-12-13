@@ -16,7 +16,14 @@ view.js builds an orthographic scene with hemisphere and directional lighting, l
 
 esbuild bundles ES modules and CSS into the HTML without runtime imports. No backend. The #review fragment exposes scene state for tests only. Tests use an isolated profile. The Windows release archive contains the source and playable bundle together.
 
-## Rendering revision • 13 December 2026
+## Earlier rendering revision • 13 December 2026
 The projection, player pose coordinates and HUD anchors are unchanged. The renderer applies ACES at 1.1 exposure and sRGB output exactly once at the end of the HDR pipeline. Three EffectComposer runs a world pass, 0.25 m screen-space contact occlusion, threshold 0.85 bloom, player-focused depth of field, then tone mapping, vignette and animated grain. lens.js uses linear orthographic depth and a mip-filtered blur pyramid. Static geometry is cached with a guard band. Camera translations adjust the colour sampling position and depth analytically. The live layer includes the walker, cat, pond, weather and placement preview. Crossing a boundary, zooming or changing scene state regenerates the static image.
 
 lighting.js creates a RoomEnvironment PMREM and cool directional fill. Point-light shadow maps use 1024 px faces, cached between scene changes. Nine shadow slots cover all original window and fixture positions on the visible side of the cutaway. Player lamps have priority over back windows inside. The original house has no fireplace. surfaces.js generates grain, normals, roughness, metal masks and pond ripples. weather.js runs 8,000 seeded instances on the GPU with streak tilt, roof and deck spray and ground mist. The HUD uses embedded IBM Plex Sans Latin and tabular digits. No network requests are required.
+
+## Graphics batch one
+The scene cache still stores the stationary world. A separate depth camera projects the animated walker's current geometry. The live pass uses the primary directional source or a nearby elevated bulb for its shadow and adds the pack lamp in world space to cached surfaces. ACES, the vignette and grain follow a native-resolution focus pass with peripheral blur beginning beyond 7.5 metres. The old filtered pyramid has been removed. The source window excludes precipitation in revealed rooms, suppresses foreground streaks projected over the cutaway and clips below the porch canopy.
+
+domestic.js drives the cottage hinge, curtains, runnels, range, steam and dial. The heater controls the new range fire. Outdoor rain gain goes to zero inside any accessible room. Roof and glass channels take over. The snow low-pass applies to environmental and effects audio, leaving interface and music independent.
+
+Static lighting uses nine shadow slots. The three strongest local slots near the walker also light the dynamic layer. The actor keeps its standard material, while curtains and other matte moving surfaces use diffuse shading. The contact pass compares stationary depth with current depth so the moving character does not receive its own projected shadow. A second channel stores the dynamic pack-light contribution. The full-size resolve combines this with the scene and bloom.

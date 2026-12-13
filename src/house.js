@@ -6,7 +6,7 @@ export function house(kit) {
   const cream='#dfcda7', white='#f0e0bd', dark='#352e29', oak='#976344', walnut='#654434',
     pine='#b88a5c', brass='#bc8e45', iron='#343837', leaf='#53634b', teal='#476b68',
     red='#974936', rust='#a55638', linen='#ccbca1', blue='#3a515a', glass='#658584'
-  const paint=[]
+  const paint=[],curtains=[]
   let seed=3323
   function rand(){ seed=(seed*16807)%2147483647; return seed/2147483647 }
   const pick=options=>options[Math.floor(rand()*options.length)]
@@ -136,8 +136,10 @@ export function house(kit) {
         b(v,0,-.78,.189,2.09,.104,.32,cream)
         if(far && side>0){
           b(v,0,.922,.168,2.43,.046,.064,brass)
-          for(const f of [-1,1])for(let i=0;i<5;i++){
-            b(v,f*(.716+i*.088),.053,.22+.046*(i%2),.105,1.736+rand()*.051,.081,i%2?linen:cream)
+          for(const f of [-1,1]){
+            const cloth=dynamic(local(v,0,.93,0))
+            curtains.push(cloth)
+            for(let i=0;i<5;i++)b(cloth,f*(.716+i*.088),-.877,.22+.046*(i%2),.105,1.736+rand()*.051,.081,i%2?linen:cream)
           }
         }
       }
@@ -159,13 +161,15 @@ export function house(kit) {
   }
   b(S,0,2.864,4.5,2.1,.644,.209,teal)
   b(S,0,2.59,4.612,2.4,.16,.184,cream)
-  b(S,0,1.34,4.33,2,2.42,.12,dark)
-  b(S,0,1.33,4.421,1.81,2.34,.1,'#794234')
+  const door=dynamic(local(A,-.95,0,4.43))
+  const leafPanel=local(door,.95,0,-4.43)
+  b(leafPanel,0,1.34,4.33,2,2.42,.12,dark)
+  b(leafPanel,0,1.33,4.421,1.81,2.34,.1,'#794234')
   for(const f of [-1,1]){
-    b(S,.413*f,.831,4.495,.712,1.024,.062,'#63362d')
-    g(S,.41*f,1.937,4.49,.682,.83,.046,'#ffc378')
+    b(leafPanel,.413*f,.831,4.495,.712,1.024,.062,'#63362d')
+    g(leafPanel,.41*f,1.937,4.49,.682,.83,.046,'#ffc378')
   }
-  e(S,.73,1.27,4.59,.077,.077,.077,brass)
+  e(leafPanel,.73,1.27,4.59,.077,.077,.077,brass)
   // Ridge runs east-west. Standing seams and separate flashing strips.
   const slope=.39, span=5.066/Math.cos(slope)
   for(const f of [-1,1]){
@@ -413,5 +417,5 @@ export function house(kit) {
     }
     for(let j=0;j<4;j++)bottle(crate,-.251+j*.17,.217,.1,pick(china))
   }
-  return {paint,dirt,damage}
+  return {paint,dirt,damage,door,curtains}
 }

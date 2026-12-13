@@ -5,7 +5,7 @@ import * as T from 'three'
 import {view} from './view.js'
 import {fresh,tick,save,discover} from './sim.js'
 import {interfaceGame} from './ui.js'
-import {sound,listen} from './audio.js'
+import {sound,listen,mix} from './audio.js'
 import {furnishing} from './garden.js'
 let s=fresh(),playing=false,build=null,saveTimer=0,stamp='',cinema=false
 const sites=[],walls=[],keys=new Set(),decor=new T.Group()
@@ -133,4 +133,4 @@ function frame(now){
  try{listen(s,dt,!!(vx||vz),paused)}catch(error){console.error('Audio unavailable',error)}
 }
 requestAnimationFrame(frame)
-if(location.hash==='#review')window.review={state:()=>s,sites,walls,blocked,game,ui,nearest,place}
+if(location.hash==='#review')window.review={mix,state:()=>s,sites,walls,blocked,game,ui,nearest,place}

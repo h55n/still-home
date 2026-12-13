@@ -15,7 +15,9 @@
         "src/lens.js",
         "src/surfaces.js",
         "src/weather.js",
-        "src/hollow.js"
+        "src/hollow.js",
+        "src/live.js",
+        "src/domestic.js"
       ],
       "source": "original project",
       "content": "geometry, procedural surface and vegetation textures, animation, lighting",
@@ -37,7 +39,8 @@
     {
       "files": [
         "screenshots/*",
-        "screenshots/checks/*"
+        "screenshots/checks/*",
+        "screenshots/light/*"
       ],
       "source": "project runtime",
       "license": "project"

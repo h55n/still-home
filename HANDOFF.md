@@ -1,10 +1,18 @@
 # Handoff and known issues
+
+**Graphics test candidate.** The no-regression gate is still open. On the Intel UHD test system at 1080p, stationary frames averaged 18.92 ms compared with 18.48 ms before. Walking averaged 21.09 ms compared with 20.24 ms before. See [measurements](docs/Verification.md). The prior Still-Home-30-Days.zip remains the reference release.
+
 Thirty-day slice • Windows offline first playable. Source in src, game in build/Still Home.html, evidence in screenshots, tests in tests. See README for launch, controls and commands. docs/Direction.md is the art bible, timestamped analysis and engine decision. docs/Systems.md covers design and architecture. docs/Verification.md records results. The Git history and CHANGELOG track milestones. The reference clips remain in the original Videos directory. The 11 private contact sheets under boards stay on the production machine.
 
 ## Limits of this version
-- Four interiors are accessible. The neighbouring rooms are small supply stops. The distant railway, pond and other structures are scenery. Furniture placement remains limited to the cottage. Some foliage can obscure a wall at the edge of a cutaway.
+- Four interiors are accessible. The neighbouring rooms are small supply stops. The distant railway, pond and other structures are scenery. Furniture placement remains limited to the cottage. Foreground trees can obstruct the view in dense woodland. The old circular discard near the player is gone.
 - Three crops share a produce inventory and a stack age. There are six meals, plus tea and preserves. Cooking and repairs spend clock time without dedicated character animations. Pip stays near the reading corner.
 - The Hollow is the only night event. There is no permanent death. Event scheduling ends after day 30. Existing saves retain their day length and receive defaults for new fields. A legacy pending event is cleared on migration.
-- No root cause was established for the original blackout. The guard can catch a throw, context loss, GL error or persistently black sampled pixels. Blank-frame checks run about twice per second. They cannot catch every one-frame glitch, browser process failure or GPU hang.
+- Wheel events previously read a missing delta property. At close zoom the camera could become invalid and produce black output. This was reproduced in Chrome. It remains unknown whether the earlier day-two blackout had this cause. The guard can catch a throw, context loss, GL error or persistently black sampled pixels. Blank-frame checks run about twice per second. They cannot catch every one-frame glitch, browser process failure or GPU hang.
 - Single browser slot plus previous valid copy. Saves are path and profile dependent. No native executable, cloud sync, portable save files, controller or mobile support. Only desktop Chrome on this Windows machine was verified. A slow frame caps simulation catch-up at 100 ms to avoid jumps.
 - The supplied references have finer surface detail, moodier lens effects and richer weathering. Future work is in ROADMAP.md. Preserve the verified play loop while improving these areas.
+
+## Graphics batch handoff
+The Household panel did not count rooms, individual windows or boarding in the supplied playable. Those mechanics and the corresponding UI remain open. There is no carried plank state to animate until performed actions are implemented. The range fire and kettle are bound to the existing heating setting. Doors respond automatically to proximity. Their angles are visual and do not persist in saves.
+
+The primary directional light supplies the outdoor shadow. Local lights use inverse-square attenuation. Moving characters use a live depth map for the dominant source, so multiple overlapping lights do not produce separate character shadows. The pack lamp uses a deferred approximation for cached geometry. The nearest car and range share a nine-slot shadow budget with windows and player lamps. With many placed lamps some remote sources only glow. Prewarming the exterior adds work before the first view. Benchmark results in docs/Verification.md are specific to this machine.

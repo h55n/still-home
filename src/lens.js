@@ -1,3 +1,4 @@
+import {movingShadow,liveLight} from './live.js'
 import * as T from 'three'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
@@ -24,7 +25,10 @@ class LensPass extends Pass {
   r.setRenderTarget(this.target||null);this.quad.render(r)
  }
 }
-const occlusion=`
+const occlusion=liveLight+`
+uniform sampler2D cachedDepth;
+uniform vec2 crop;
+uniform vec3 shift;
 void main(){
  float d=depthAt(v);
  vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
@@ -32,8 +36,8 @@ void main(){
  vec3 n=normalize(vec3(clamp(slope/(heightM*pixel.y),-3.,3.),1.));
  float occ=0.;
  vec2 dir=vec2(.866,.5);
- for(int i=0;i<12;i++){
-  float radius=.25*(float(i)+1.)/12.;
+ for(int i=0;i<8;i++){
+  float radius=.25*(float(i)+1.)/8.;
   vec2 offset=dir*radius;
   float delta=d-depthAt(v+offset*pixel/(heightM*pixel.y));
   vec3 ray=vec3(offset,delta);
@@ -41,48 +45,46 @@ void main(){
   occ+=max(0.,dot(n,ray)/max(.001,l)-.085)*(1.-smoothstep(.12,.325,l));
   dir=mat2(-.737,.676,-.676,-.737)*dir;
  }
- gl_FragColor=vec4(max(.32,1.-occ*.27),0.,0.,1.);
+ vec3 point=(worldFromClip*vec4(v*2.-1.,(d-nearM)*2./span-1.,1.)).xyz;
+ // The walker, animated curtains and other live objects already received
+ // their lighting. Apply the projected shadow only to cached receivers.
+ float receiver=texture2D(cachedDepth,(v-.5)*crop+.5+shift.xy).r+shift.z;
+ vec2 factors=abs(receiver-(d-nearM)/span)<.00018?lightingAt(point):vec2(1.,0.);
+ gl_FragColor=vec4(max(.32,1.-occ*.405)*factors.x,factors.y,0.,1.);
 }`
 const bloom=`
 void main(){
  vec3 sum=vec3(0.);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-  vec2 q=v+vec2(x,y)*pixel*2.;
+ for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2){
+  vec2 q=v+vec2(x,y)*pixel*1.6;
   vec3 c=texture2D(imageTex,q).rgb*texture2D(aoTex,q).r;
   float lum=dot(c,vec3(.2126,.7152,.0722));
   sum+=c*max(lum-.85,0.)/max(lum,.001);
  }
- gl_FragColor=vec4(min(sum/9.,vec3(4.)),1.);
+ gl_FragColor=vec4(min(sum/4.,vec3(4.)),1.);
 }`
-const resolve=`
-void main(){
-
- float ao=texture2D(aoTex,v).r;
- vec3 halo=vec3(0.);
- vec2 shift=pixel*3.65;
- halo=texture2D(bloomTex,v+shift).rgb+texture2D(bloomTex,v-shift).rgb+
- texture2D(bloomTex,v+vec2(shift.x,-shift.y)).rgb+texture2D(bloomTex,v+vec2(-shift.x,shift.y)).rgb;
- gl_FragColor=vec4(texture2D(imageTex,v).rgb*ao+halo*(.6/4.),1.);
-}`
-// Full-resolution focus plane, mip-assisted disk taps for the foreground and distant foliage.
+// Only distant surfaces need a small aperture. Resolve directly at native
+// resolution rather than filtering an intermediate image of the whole floor.
 const finish=`
-uniform sampler2D lit;
+
 void main(){
  float distanceM=abs(depthAt(v)-focusM);
- const float focalLength=.02,bokehScale=3.;
- float coc=min(8.,pow(max(0.,distanceM-4.3),1.48)*focalLength*bokehScale*5.)/(1080.*pixel.y);
- // Sample in-focus surfaces from the native HDR image. The filtered
- // pyramid is used only for disk taps that span more than one pixel.
- vec3 col=texture2D(imageTex,v).rgb*texture2D(aoTex,v).r + texture2D(bloomTex,v).rgb*.6;
+ const float focalLength=.02,bokehScale=1.65;
+ float offsetM=max(0.,distanceM-7.5);
+ float coc=min(4.,offsetM*sqrt(offsetM)*focalLength*bokehScale*5.)/(1080.*pixel.y);
+ // Reserve disk taps for out-of-focus surfaces.
+ vec2 light=texture2D(aoTex,v).rg;
+ vec3 base=texture2D(imageTex,v).rgb;
+ vec3 col=base*light.x+vec3(1.,.61,.29)*light.y*(.014+.24*base)+texture2D(bloomTex,v).rgb*.6;
  if(coc>.38){
   vec3 sum=vec3(0.);
-  vec2 dir=vec2(1.,0.);
-  float lod=clamp(log2(coc*.37),0.,3.6);
-  for(int i=0;i<6;i++){
-   sum+=textureLod(lit,v+pixel*dir*coc*sqrt((float(i)+.5)/6.),lod).rgb;
-   dir=mat2(-.737,.676,-.676,-.737)*dir;
+  vec2 dir=vec2(.85,.36);
+
+  for(int i=0;i<4;i++){
+   sum+=texture2D(imageTex,v+pixel*dir*coc*.79).rgb;
+   dir=vec2(-dir.y,dir.x);
   }
-  col=mix(col,sum/6.,smoothstep(.38,1.4,coc));
+  col=mix(col,sum/4.,smoothstep(.38,1.4,coc));
  }
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
@@ -98,6 +100,7 @@ class WorldPass extends RenderPass {
  constructor(scene,camera){
   super(scene,camera)
   this.world=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1)})
+  this.moving=movingShadow(scene)
   this.anchor=new T.Vector3()
   this.copy=new FullScreenQuad(new T.ShaderMaterial({vertexShader,uniforms:{
    shift:{value:new T.Vector3()},crop:{value:new T.Vector2()},colour:{value:this.world.texture},zmap:{value:this.world.depthTexture},phase:{value:0}
@@ -114,7 +117,7 @@ class WorldPass extends RenderPass {
    }`}))
  }
  setSize(w,h){
-  const pad=Math.ceil(.082*h)
+  const pad=Math.ceil(.102*h)
   this.world.setSize(w+pad*2,h+pad*2)
   this.copy.material.uniforms.crop.value.set(w/this.world.width,h/this.world.height)
   this.last=null
@@ -126,7 +129,7 @@ class WorldPass extends RenderPass {
   const {shift,crop}=this.copy.material.uniforms
   const delta=shift.value.subVectors(cam.position,this.anchor).applyQuaternion(cam.quaternion.clone().invert())
   const limit=cam.top*2*(1/crop.value.y-1)*.49
-  if(this.last!==this.key||delta.length()>Math.min(1.08,limit)){
+  if(this.last!==this.key||Math.max(Math.abs(delta.x),Math.abs(delta.y))>limit){
    this.anchor.copy(cam.position);delta.set(0,0,0)
    const right=cam.right,top=cam.top
    cam.right=right/crop.value.x;cam.left=-cam.right
@@ -138,6 +141,7 @@ class WorldPass extends RenderPass {
    this.last=this.key
   }
   delta.x*=crop.value.x/(2*cam.right);delta.y*=crop.value.y/(2*cam.top);delta.z/=cam.far-cam.near
+  this.moving.render(r,cam)
   r.setRenderTarget(read)
   this.copy.render(r)
   cam.layers.set(1);this.clear=false
@@ -148,17 +152,19 @@ class WorldPass extends RenderPass {
 export function lens(renderer,scene,camera){
  const composer=new EffectComposer(renderer)
  composer.readBuffer.depthTexture=new T.DepthTexture(1,1)
- const ao=new T.WebGLRenderTarget(1,1,{format:T.RedFormat,depthBuffer:false})
+ const ao=new T.WebGLRenderTarget(1,1,{format:T.RGFormat,depthBuffer:false})
  const bloomRT=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
- const lit=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+
  const u={}
- for(const [key,value] of Object.entries({imageTex:null,depthTex:null,aoTex:ao.texture,bloomTex:bloomRT.texture,lit:lit.texture,clock:0,focusM:60,span:camera.far-camera.near,nearM:camera.near,pixel:new T.Vector2(),heightM:15,aoScale:.5}))u[key]={value}
+ for(const [key,value] of Object.entries({imageTex:null,depthTex:null,aoTex:ao.texture,bloomTex:bloomRT.texture,clock:0,focusM:60,span:camera.far-camera.near,nearM:camera.near,pixel:new T.Vector2(),heightM:15,aoScale:.5}))u[key]={value}
  const world=new WorldPass(scene,camera)
+ const {shift,crop,zmap}=world.copy.material.uniforms
+ Object.assign(u,world.moving.uniforms,{shift,crop,cachedDepth:zmap})
  scene.traverse(o=>{if(o.isLight)o.layers.enable(1)})
  composer.addPass(world)
  composer.addPass(new LensPass(u,occlusion,ao))
  composer.addPass(new LensPass(u,bloom,bloomRT))
- composer.addPass(new LensPass(u,resolve,lit))
+
  const end=new LensPass(u,finish)
  end.quad.material.toneMapped=true
  composer.addPass(end)
@@ -169,9 +175,9 @@ export function lens(renderer,scene,camera){
    const {width:w,height:h}=renderer.domElement
    composer.setPixelRatio(1);composer.setSize(w,h)
    u.pixel.value.set(1/w,1/h)
-   const scale=u.aoScale.value=high?.25:.2
+   const scale=u.aoScale.value=high?.2:.16
    ao.setSize(Math.ceil(w*scale),Math.ceil(h*scale))
-   bloomRT.setSize(Math.ceil(w/6),Math.ceil(h/6));lit.setSize(Math.ceil(w/2),Math.ceil(h/2))
+   bloomRT.setSize(Math.ceil(w/6),Math.ceil(h/6))
   },
   draw(time,focus,revision){
    world.copy.material.uniforms.phase.value=time

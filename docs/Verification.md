@@ -1,3 +1,36 @@
+# Graphics and light - batch one
+
+## Baseline before edits
+
+The offline HTML from e8a9a50 ran in a separate Chrome profile. The [baseline captures](../screenshots/light/index.html) show the roof cutaway, rain outside, radio bulletin on day two, approaching lights at 21:00, impact at 22:00, the repair option and the repaired interior. The previous month test measured 1,594 draws with zero sampled black frames. Save and quit followed by a document reload and Continue returned day 30, matching all fields within a one-minute clock tolerance. [Household](../screenshots/light/baseline/panel-home.jpg) did **not** count rooms, windows or boarding. Its existing shelter score and utility summary have been left alone.
+
+## Runtime evidence
+
+- **9-10, 13.** [Night walk](../screenshots/light/stride.jpg) shows three poses at x = -0.49, 0.19 and 0.87 m. The silhouette follows the feet and the dominant light. No foot sprites or player-centred foliage discard remain. The pack light measures 1.65 at night. Rain was already visible across the road before editing. It now uses sky colour independent of the pack lamp.
+- **11-12.** [Opening comparison](../screenshots/light/comparison.jpg) pairs matching cameras. In the 1600 x 900 JPEGs the road patch (510,490)-(740,583) went from 30.17 to 59.59 in mean 8-bit luma. At 04:44 without power the room centre (540,300)-(1060,620) went from 34.99 to 60.22. [Readings](../screenshots/light/after/readings.json) show decay 2 on local sources, including the radio, headlights and heated range. Moonlight uses a directional source. The local shadow budget prioritizes proximity on moving objects. See HANDOFF for limits.
+- **14.** [Room](../screenshots/light/after/room.jpg) and [close view](../screenshots/light/after/hearth.jpg) show floorboards, furniture and the range. Focus readability is a visual judgement. Six wheel inputs reached a camera half-height of 4 m. Three successive walking samples returned non-black centre pixels. Before the wheel fix the same sequence broke the projection and triggered the failure surface. This does not establish the cause of the earlier report.
+- **15.** [Indoor rain](../screenshots/light/after/room.jpg) and [outside](../screenshots/light/after/yard.jpg). In tests/light.mjs the test isolates the actual GPU precipitation mesh, renders five storm frames at each site and back-projects every lit pixel onto the floor. Counts inside / outside were cottage 0 / 393577, yellow house 0 / 506547, baker 0 / 538544 and station 0 / 536115. These are pixel totals, not a count of drops or a guarantee at all camera positions.
+- **16.** [Weather comparison](../screenshots/light/weather.jpg). The midday room sample measured 133.98 clear versus 112.72 in a storm. The road measured 49.14 clear versus 91.40 in snow. Far fog distance fell from 95 to 69 m. The exterior snow audio low-pass measured 1566 Hz while settling toward 1100 Hz.
+- **17.** The cottage door reached 1.47 radians and returned to zero within floating-point precision. During two heating samples a curtain rotated from -0.034 to -0.063 radians, one flame's vertical scale changed from 0.092 to 0.110 and a steam particle completed its rise and recycled. The visual source is the existing heated range. No carry-plank state exists. That motion remains unverified and belongs with the later carrying action.
+- **18.** The exterior rain gain was 0.053 on the road and exactly zero indoors. The indoor roof and glass gains were 0.120 and 0.045. Kettle and music gains measured 0.049 and 0.283 near the range with heating and radio active. An analyser before the audio destination returned zero RMS after all four sliders were set to zero via the test state. These checks measure the audio graph. They do not establish subjective sound quality or isolate every individual footstep, door or clock tick.
+
+## Regression checks on the candidate
+
+Ran npm run verify, tests/light.mjs, tests/failure.mjs and tests/month.mjs. The site check reported no unreachable interactions. The accelerated month used normal actions for time, resources, repair and sleep, and placed the character near interaction sites between actions. No clock or inventory values were injected during that run. The house held six nights and health ended at 100. Three sampled locations per draw found no black output across 1,783 draws. No console errors were reported. The [saved state comparison](../screenshots/checks/month.json) passed on day 30 after save, quit, document reload and Continue, allowing less than one clock minute. The separate controlled tests verified pause and recovery after an exception, black output and WebGL context loss. See the [playthrough gallery](../screenshots/checks/index.html).
+
+## 1080p performance gate - open
+
+Chrome on Intel UHD via ANGLE D3D11, High, 1920 x 1080 drawing buffer. Each sustained sample followed 120 warm-up frames and measured 900 stationary and 900 real movement intervals through the porch with the same key events. These are browser animation intervals, including stalls. Short samples varied considerably, so this comparison uses the longer test on the final candidate and the original offline file.
+
+| Condition | Original mean | Candidate mean | FPS before / after | p95 before / after |
+|---|---:|---:|---:|---:|
+| Still | 18.48 ms | 18.92 ms | 54.12 / 52.84 | 39.6 / 48.3 ms |
+| Walk | 20.24 ms | 21.09 ms | 49.41 / 47.41 | 57.9 / 57.8 ms |
+
+The candidate misses the requested no-regression threshold. The worst stationary / moving intervals fell from 1458.2 / 249.7 ms to 109.3 / 173.4 ms. That does not offset slower averages. No sustained 60 fps claim. See [baseline](../screenshots/light/before/sustained.json) and [candidate](../screenshots/light/after/sustained.json). The perf.jsonl files are earlier short tuning samples before the final coat adjustment. The original single 120 / 300 frame baseline measured 70.26 / 53.01 fps. Do not compare unlike sample lengths.
+
+## Prior milestone archive
+
 # Thirty-day slice verification - 13 December 2026
 
 ## Offline game

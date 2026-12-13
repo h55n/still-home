@@ -4,7 +4,7 @@ import * as T from 'three'
 import {box,cyl,ball,group,batch,glow,rnd as r,texture,shade} from './kit.js'
 
 export function village(scene,block,site) {
-  const terrain=group(scene),rooms=[]
+  const terrain=group(scene),rooms=[],doors=[]
   let g=terrain
   const b=(...args)=>box(g,...args), c=(...args)=>cyl(g,...args)
   const iron='#383936',wood='#77563c',rust='#924934',bone='#d5c9a1',glass='#203638',black='#242529'
@@ -77,10 +77,19 @@ export function village(scene,block,site) {
       b(x+2.4,h+2.14,z-.8,.79,.15,.79,iron)
     }
     b(x,1.2,z+2.84,1.45,2.4,.16,iron)
+    const front=g
+    if(!barn){
+      const hinge=group(front)
+      hinge.position.set(x-.61,0,z+2.94)
+      hinge.userData.dynamic=true
+      doors.push({hinge,x,z})
+      g=group(hinge);g.position.copy(hinge.position).negate()
+    }
     b(x,1.14,z+2.94,1.22,2.25,.08,wood)
     b(x,1.66,z+3,1,.83,.06,glass)
     b(x-.43,.96,z+3,.19,.07,.14,bone)
     b(x,.14,z+3.25,2.2,.25,.84,'#817972')
+    g=front
     if(title){
       b(x,h+.26,z+3.08,4.1,.87,.18,wood)
       sign(x,h+.26,z+3.18,4,.8,title,barn?'#723525':'#3a5345')
@@ -248,7 +257,14 @@ export function village(scene,block,site) {
   car(21,15.35,'#b29365')
   for(let i=0;i<405;i++)b(-40+r()*80,.018,10+(i%2)*6+r()*.96-.46,r()*.19,.018,r()*.15,[iron,wood,bone,rust][i%4],r()*6)
   batch(g)
-  return active=>rooms.forEach(({building,outer,inner})=>{
+  for(const {hinge} of doors)hinge.traverse(o=>{o.layers.set(1);o.castShadow=false})
+  return (active,s,dt)=>{
+   for(const {hinge,x,z} of doors){
+    const dest=Math.hypot(s.x-x,s.z-z-3)<2.65?-1.44:0
+    hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,dest,7,dt)
+   }
+   rooms.forEach(({building,outer,inner})=>{
     outer.visible=active!==building;inner.visible=!outer.visible
   })
+  }
 }
