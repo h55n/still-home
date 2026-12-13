@@ -70,7 +70,8 @@ export function house(kit) {
   function lamp(group,x,y,z,height) {
     c(group,x,y+.038,z,.133,.175,.065,iron)
     c(group,x,y+height*.5,z,.023,.032,height,brass)
-    c(group,x,y+height,z,.184,.314,.355,'#eebe7f',16)
+    const shade=c(group,x,y+height,z,.184,.314,.355,'#eebe7f',16)
+    shade.material=shade.material.clone();shade.material.name='litShade';shade.castShadow=false
     c(group,x,y+height+.18,z,.19,.19,.022,brass,16)
     c(group,x,y+height-.18,z,.32,.32,.022,brass,16)
     g(group,x,y+height-.194,z,.34,.025,.34,'#ffcc76')
@@ -270,6 +271,7 @@ export function house(kit) {
     const chair=table(I,x,-.521,.533,.513,.627)
     b(chair,0,.908,.218,.517,.617,.067,walnut)
     b(chair,0,1,.173,.418,.264,.042,oak)
+    if(x===-2.142){chair.position.z+=.26;chair.rotation.y=-.31}
     block(x,-.521,.52,.5)
   }
   c(I,-3.5,2.45,-2.8,.107,.36,.248,teal,20)
@@ -358,5 +360,58 @@ export function house(kit) {
     dynamic(b(dirt,x,.176,z,.03+rand()*.126,.012,.06+rand()*.113,pick([pine,dark,walnut]),rand()*pi))
   }
   damage.children.forEach(dynamic)
+  // A late supper and a half-catalogued collection. These props are visual only.
+  function pile(x,y,z,n){
+    const a=local(I,x,y,z,rand()*.65-.325)
+    for(let i=0;i<n;i++){
+      const v=local(a,0,i*.078,0,rand()*.39-.195)
+      const w=.31+rand()*.115,cover=pick([teal,red,blue,leaf,walnut,rust])
+      b(v,0,.039,0,w,.072,.295,cover)
+      b(v,0,.039,.009,w-.015,.048,.286,cream)
+      b(v,0,.078,0,w*.48,.004,.021,brass)
+    }
+  }
+  function letters(x,y,z,n){
+    for(let i=0;i<n;i++){
+      const a=local(I,x+rand()*.17,y+i*.006,z+rand()*.13,rand()*1.24-.62)
+      b(a,0,.003,0,.235,.005,.321,pick([linen,cream,'#e0bf88']))
+      for(let j=0;j<5;j++)b(a,-.025,.006,j*.026-.092,.08+rand()*.083,.002,.006,oak)
+    }
+  }
+  pile(5.38,1.11,-.807,3);books(I,4.122,1.11,-.802,9)
+  pile(2.12,1.11,-.803,2);pile(4.52,.194,-1.33,4)
+  pile(-2.985,.648,2.397,2);pile(-1.67,.19,2.91,5)
+  pile(-1.32,.19,3.03,2);letters(-1.878,.197,2.39,5)
+  letters(-2.87,.648,3.022,2);letters(4.99,1.129,1.29,3)
+  letters(-2.92,.992,-1.616,2);letters(4.18,.161,2.114,4)
+  for(let j=0;j<2;j++){
+    const x=-3.328+j*1.24
+    for(let i=0;i<2;i++)b(I,x+.245+i*.059,1.00,-1.194,.025,.02,.312,brass,.1*i)
+    c(I,x,1.054,-1.178,.122,.097,.031,teal)
+    e(I,x,1.076,-1.178,.088,.029,.088,rust)
+  }
+  for(let j=0;j<6;j++)c(I,-3.745,1.208+j*.044,-3.713,.16,.132,.042,j%2?linen:teal)
+  for(let j=0;j<4;j++)bottle(I,-2.295+j*.133,1.181,-3.495,pick([leaf,teal,brass]))
+  for(let j=0;j<3;j++)cup(I,-5.171+j*.208,1.181,-3.491,cream)
+  for(let j=0;j<2;j++){
+    const basket=local(I,j?5.41:-5.46,.15,j?2.312:3.723,.23-j*.49)
+    for(let i=0;i<6;i++)c(basket,0,.052+i*.065,0,.302+i*.012,.289+i*.012,.057,i%2?pine:oak,16)
+    for(let i=0;i<6;i++)e(basket,.19*Math.sin(i),.404+rand()*.06,.19*Math.cos(i),.117,.11,.106,pick([rust,leaf,red]))
+  }
+  for(let i=0;i<7;i++){
+    b(I,-1.26+i*.04,.188+i*.013,3.619,.051,.027,.176,i%2?red:rust,0,.31)
+    b(I,-1.26+i*.04,.205+i*.013,3.658,.051,.009,.014,linen,0,.31)
+  }
+  // Stock the open shelves below the work surface.
+  for(let i=0;i<2;i++){
+    const crate=local(I,4.31+i*.95,.15,1.31,i*.13-.09)
+    for(let j=0;j<4;j++){
+      for(const sign of [-1,1]){
+        b(crate,0,.07+j*.116,sign*.265,.784,.092,.046,pick(wood))
+        b(crate,sign*.37,.07+j*.116,0,.043,.092,.52,pick(wood))
+      }
+    }
+    for(let j=0;j<4;j++)bottle(crate,-.251+j*.17,.217,.1,pick(china))
+  }
   return {paint,dirt,damage}
 }

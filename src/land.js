@@ -4,9 +4,10 @@ export const wind={value:0}
 function cards(scene,map,items,trees=false){
  const mat=new T.MeshLambertMaterial({map,alphaTest:.28,side:T.DoubleSide})
  mat.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a=0.;')
   s.uniforms.clock=wind
   s.vertexShader='uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- transformed.x+=.07*uv.y*sin(clock*1.8+instanceMatrix[3].x*.65+instanceMatrix[3].z*.32);`)
+ transformed.x+=.015*uv.y*sin(clock*1.8+instanceMatrix[3].x*.65+instanceMatrix[3].z*.32);`)
  }
  const o=new T.InstancedMesh(new T.PlaneGeometry(),mat,items.length),m=new T.Object3D()
  items.forEach(([x,y,z,w,h,c,a],i)=>{

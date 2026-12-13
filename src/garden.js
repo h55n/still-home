@@ -77,7 +77,8 @@ export function furnishing(kind){
   for(let i=0;i<6;i++)box(g,0,.016+i*.002,0,2.1-i*.16,.01,1.4-i*.16,['#73372c','#caa870','#62332a','#ad704c','#ddbd85','#814439'][i])
  }else if(kind==='Lamp'){
   cyl(g,0,.045,0,.21,.23,.09,wood);cyl(g,0,.81,0,.027,.03,1.58,wood)
-  cyl(g,0,1.58,0,.21,.36,.45,'#ffe09d')
+  const shade=cyl(g,0,1.58,0,.21,.36,.45,'#ffe09d')
+  shade.material=shade.material.clone();shade.castShadow=false;shade.material.name='placedShade'
  }else{
   cyl(g,0,.2,0,.25,.18,.4,'#984b32')
   for(let i=0;i<16;i++)ball(g,0,.62+i*.02,0,.11,.43,.07,i%2?'#5d8044':'#899a49').rotation.set(.2,i*2.4,.24+i*.066,'YXZ')

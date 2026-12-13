@@ -1,7 +1,9 @@
 * {box-sizing:border-box}
 body {margin:0;overflow:hidden;background:#101717}
 canvas {display:block}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 39%,rgba(4,10,18,.12) 76%,rgba(2,6,14,.45) 112%);z-index:1}
+@font-face{font-family:Plex;src:url('../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2') format('woff2');font-weight:100 700;font-display:swap}
+#hud,#hud .time strong,#hud button kbd,#hud .tools small{font-family:Plex,sans-serif;font-variant-numeric:tabular-nums}
+#hud svg{stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
 #ui {
   --paper:#f6ebd4;--gold:#e6bc7e;--muted:#c4c6b9;--line:#f0d9a329;--ink:rgba(15,23,24,.87);
   position:fixed;inset:0;z-index:5;color:var(--paper);pointer-events:none;
@@ -62,7 +64,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 }
 #hud .time {top:3vh;left:2vw;gap:.8em}
 #hud .time svg {color:var(--gold)}
-#hud .time strong {font:1.65em Georgia,serif}
+#hud .time strong {font-weight:500;font-size:1.65em}
 #hud .time span {font-size:.82em;line-height:1.4;border-left:1px solid var(--line);padding-left:1em;color:var(--muted)}
 #hud .tools {bottom:3vh;right:2vw;padding:0;gap:0}
 #hud .tools button {display:grid;place-items:center;padding:.57em .76em;gap:.15em}
@@ -72,8 +74,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 #hud .vitals svg {width:1.28em;height:1.28em}
 #hud .vitals .low {color:#ffa68a}
 #hud .vitals .low::after {content:'!'}
-#hud .vitals b {width:5.5em;height:3px;background:#eee3}
-#hud .vitals i {display:block;height:100%;background:currentColor}
+#hud .vitals b {width:5.5em;height:2px;border-radius:8px;background:#eee3}
+#hud .vitals i {display:block;height:100%;border-radius:8px;background:currentColor}
 #hud .prompt,#hud .direction,#notice:not(:empty) {left:50%;transform:translateX(-50%);max-width:58vw;text-align:center;justify-content:center}
 #hud .prompt {bottom:6vh}
 #hud .direction {top:3vh}

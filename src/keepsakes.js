@@ -19,6 +19,7 @@ export function keepsakes(inside,shell,scene){
  tail.position.set(-.29,.111,0)
  for(let i=0;i<10;i++)ball(tail,-.17*Math.sin(i*.38),0,i*.042,.065,.063,.07,i===9?milk:i%3?fur:dark)
  for(const o of [body,head,tail])batch(o)
+ cat.traverse(o=>{o.layers.set(1);o.castShadow=false})
  const solar=group(shell),collector=group(scene)
  solar.position.set(2.8,4.53,2.16);solar.rotation.x=.41
  box(solar,0,0,0,4.35,.1,2.17,'#aca38a')

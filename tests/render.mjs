@@ -18,6 +18,7 @@ await page.click('[data-act=new]')
 await page.evaluate(()=>review.state().settings.motion=false)
 await page.evaluate(()=>review.ui.toast(''))
 await capture('interior')
+assert.equal(await page.evaluate(()=>document.fonts.check('500 16px Plex')),true)
 const missed=await page.evaluate(()=>{
  const {blocked,sites,state,nearest}=review,s=state(),seen=new Set(),queue=[[0,4]],found=new Set()
  for(let i=0;i<queue.length;i++){

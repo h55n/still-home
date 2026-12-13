@@ -26,3 +26,6 @@ Time pauses in panels. Actions can advance the clock. Press Esc and save before 
 Use Node 24 with npm on Windows. Run `./setup.ps1` in PowerShell, or `npm ci --ignore-scripts` then `npm run build`. npm installs the platform esbuild binary through its optional dependency. `npm test` runs deterministic simulation checks. `npm run verify` builds, tests and captures the runtime in installed Chrome. `./package.ps1` builds the release ZIP. For a real-time traversal check run `npm run record` after a build. Run `node tools/capture.mjs` with FFmpeg installed to export a silent, fixed-step 24 fps gameplay clip. Verification uses a temporary browser profile.
 
 See docs/Direction.md for the viewing log and engine decision, docs/Systems.md for game design and architecture, docs/Verification.md for QA, HANDOFF.md for known issues and ROADMAP.md for priorities.
+
+## Visual comparison
+See [before and after](screenshots/comparison.jpg) for matching 1920×1080 views of the first evening. The archive is Still-Home-0.1.0-visual.zip. The revised build includes the font license alongside the Three.js license. The original Walk.mp4 documents the previous build. Run `node tests/match.mjs after` for the current renderer and `node tests/perf.mjs` for separate still and moving samples.

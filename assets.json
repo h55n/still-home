@@ -10,7 +10,11 @@
         "src/keepsakes.js",
         "src/village.js",
         "src/land.js",
-        "src/view.js"
+        "src/view.js",
+        "src/lighting.js",
+        "src/lens.js",
+        "src/surfaces.js",
+        "src/weather.js"
       ],
       "source": "original project",
       "content": "geometry, procedural surface and vegetation textures, animation, lighting",
@@ -42,6 +46,16 @@
       "modifications": "bundled minified library",
       "license": "MIT",
       "notice": "build/Three-LICENSE.txt"
+    },
+    {
+      "files": [
+        "build/Still Home.html"
+      ],
+      "source": "@fontsource-variable/ibm-plex-sans 5.2.8",
+      "content": "IBM Plex Sans Latin variable weight WOFF2",
+      "modifications": "none, embedded as a data URL",
+      "license": "SIL OFL 1.1",
+      "notice": "build/Plex-LICENSE.txt"
     }
   ]
 }

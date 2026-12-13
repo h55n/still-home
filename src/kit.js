@@ -1,3 +1,4 @@
+import {textured} from './surfaces.js'
 import * as T from 'three'
 let seed=83832
 export const rnd=()=> (seed=seed*16807%2147483647)/2147483647
@@ -15,7 +16,7 @@ const grain=texture(512,(ctx,n)=>{
 const brick=new T.BoxGeometry(), orb=new T.SphereGeometry(1,10,7), pipes={}, mats={}
 function mesh(g,geo,x,y,z,w,h,d,c,light=false){
  const k=c+':'+light
- const m=new T.Mesh(geo,mats[k]??=light?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c,map:grain}))
+ const m=new T.Mesh(geo,mats[k]??=light?new T.MeshBasicMaterial({color:c}):textured(c,grain))
  m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);m.castShadow=m.receiveShadow=!light;return m
 }
 export function box(g,x,y,z,w,h,d,c,ry=0,rz=0,rx=0){
@@ -33,7 +34,7 @@ export function batch(g){
  function visit(m){
   if(m.userData.dynamic)return
   if(m.isMesh&&!m.isInstancedMesh){
-   const key=m.geometry.uuid+m.material.type
+   const key=m.geometry.uuid+m.material.type+m.material.name
    ;(sets[key]??=[]).push(m)
   }else m.children.forEach(visit)
  }

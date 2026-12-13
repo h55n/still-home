@@ -1,3 +1,4 @@
+import {rippled} from './surfaces.js'
 import * as T from 'three'
 import {box,cyl,ball,group,batch,glow,rnd as r,texture,shade} from './kit.js'
 
@@ -126,7 +127,7 @@ export function village(scene,block,site) {
   drum(14.7,25,'#64746d')
   drum(15.5,25.4,rust)
   // Fishing pool and reed beds.
-  ball(g,-6,.015,-24,5.2,.094,3.8,'#37575b')
+  rippled(ball(g,-6,.015,-24,5.2,.094,3.8,'#37575b'))
   block(-6,-24,8.3,5.6)
   for(let i=0;i<155;i++){
     let t=r()*6.28,x=-6+Math.cos(t)*(4.83+r()*.76),z=-24+Math.sin(t)*(3.4+r()*.74)

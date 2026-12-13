@@ -15,3 +15,13 @@ All jpg files are direct browser captures. The runtime harness sets position, ti
 
 ## Performance
 tests/perf.mjs sampled 90 animation frame intervals after warm-up in headless Chrome on Intel UHD via ANGLE D3D11. Target about 30 fps on integrated graphics with a 1920×1080 viewport. Rainy initial interior at High measured 28.7 fps, 41.7 ms 95th percentile interval. Low used 1497×842 internally and measured 43.2 fps, 27.8 ms p95. Both reported 141 render calls, 330,528 triangles, 1,700 lines, 62 geometries, 6 textures and about 1.2 KB initial state. These are short samples of one scene. No dedicated GPU, memory-byte or sustained campaign benchmark. Terrain setup dropped from about 24 s to 1.3 s during instrumented development by switching canvas strategy and reducing redundant marks.
+
+## Rendering revision • 13 December 2026
+
+tests/match.mjs captured the two 1920×1080 PNGs at the same 12 deterministic steps, Day 1, minute 1101.44, rain, camera world position (34, 31.86, 39). The comparison simply places the original on the left and the revision on the right. No artwork was painted onto either render. Individual drops differ because the new emitter runs on the GPU.
+
+In the revised build tests/perf.mjs ran in Chrome on Intel UHD Graphics D3D11, High at 1920×1080. After 20 warm-up frames, 120 stationary animation intervals averaged 81.9 fps (p95 26.5 ms). The next 300 intervals with actual movement key events across the door and back averaged 62.0 fps (p95 62.5 ms, worst 159.5 ms). The player reached z=10.06. The average cleared 60 in this test, but frame pacing still misses the 16.67 ms target. Cold shader compilation, regenerating static views and rebuilding point shadows are expensive. Results vary by hardware and browser. The earlier performance section describes the prior version.
+
+The renderer caches the stationary world, uses linear-depth reprojection during small translations and recomputes live subjects every frame. SSAO runs at one quarter of each viewport dimension in High and one fifth in Low. The final focus calculation samples original-resolution sharp pixels and a mip pyramid for defocused disk taps. No change was made to the gameplay clock, controls, interactions, collision bounds, camera angle or save schema.
+
+The revised npm run verify completed successfully. All 20 sites remained reachable, the font loaded, the placed chair survived saving and reloading, and the shelter event triggered. The nine scenario captures were inspected. Gameplay code, save schema, control mapping and HUD placement are unchanged. The pulled-out chair is a visual offset only. The original collision footprint stays in place.

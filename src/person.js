@@ -80,6 +80,8 @@ export function person(scene) {
   })
   for(const part of [head,coat,pelvis]){batch(part);part.userData.dynamic=true}
   let phase=0,elapsed=0,gait=0,facing=.65
+  // Cached static shadow maps must not retain the moving walker. SSAO and the foot shadows follow the gait.
+  root.traverse(o=>{o.castShadow=false;o.layers.set(1)})
   return (s,dt,vx,vz,floor)=>{
     root.position.set(s.x,floor,s.z)
     const speed=Math.hypot(vx,vz)
