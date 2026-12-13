@@ -70,7 +70,7 @@ uniform sampler2D lit;
 void main(){
  float distanceM=abs(depthAt(v)-focusM);
  const float focalLength=.02,bokehScale=3.;
- float coc=min(14.,pow(max(0.,distanceM-2.0),1.48)*focalLength*bokehScale*5.)/(1080.*pixel.y);
+ float coc=min(8.,pow(max(0.,distanceM-4.3),1.48)*focalLength*bokehScale*5.)/(1080.*pixel.y);
  // Sample in-focus surfaces from the native HDR image. The filtered
  // pyramid is used only for disk taps that span more than one pixel.
  vec3 col=texture2D(imageTex,v).rgb*texture2D(aoTex,v).r + texture2D(bloomTex,v).rgb*.6;
@@ -164,6 +164,7 @@ export function lens(renderer,scene,camera){
  composer.addPass(end)
  renderer.info.autoReset=false
  return {
+  invalidate(){world.last=null},
   resize(high){
    const {width:w,height:h}=renderer.domElement
    composer.setPixelRatio(1);composer.setSize(w,h)

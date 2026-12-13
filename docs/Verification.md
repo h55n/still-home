@@ -1,3 +1,22 @@
+# Thirty-day slice verification - 13 December 2026
+
+## Offline game
+Ran npm run verify on Windows with installed Chrome. Simulation checks included a 120-day consistency test, saved state, migration and previous-slot recovery. The browser check found no unreachable interaction sites. It tested movement, placement, reload and the embedded font. The 230-frame fixed-step porch recording went from z=1 to z=10.49 and returned to z=1.00. Inspected frames inside, outside and back inside.
+
+## New game through day 30
+Ran node tests/month.mjs on the built offline HTML at 1280 x 800 in an isolated profile. See [70 captures](../screenshots/checks/index.html) and [readings](../screenshots/checks/month.json). The test moves the character between sites by setting coordinates. It sends movement input through all three new doors and uses normal actions for searching, work, cooking, rest, defence and repairs. No clock, weather, event, inventory or needs edits in this run. It exercises the seven main shortcuts with both header close and Escape, and checks for stuck panels during actions. It is accelerated by work and sleep, with no claim of a real-time 22.5-hour endurance run or exhaustive coverage of panel states.
+
+The first night was quiet. Vale Oil warned of the Hollow. The unprotected second night left a breach at 22:00. The bench repaired it. The strengthened house held six subsequent visits. Health at day 30 was 100. Three sample locations per draw, stopping at a lit pixel, detected no blank output across 1,768 draws before reload. No page or console errors. Save and quit, document reload and Continue preserved every field except elapsed time of less than one game minute.
+
+## Controlled checks
+Ran node tests/failure.mjs in a separate profile. Forced day two at 04:44 with lights and power off. The scene remained visible. Morale was the existing fifth stat. No causal link to the original blackout was established. Forced a draw exception, an all-black framebuffer and WebGL context loss. An independent failure surface appeared, state stayed equal during each observed interruption and drawing resumed after recovery. A silent black frame may take up to the next scheduled sample to detect. A browser hang can prevent retries.
+
+Verified five SVGs and labels, five simultaneous LOW states, settings changes including 125% scale, and hydration at 50 and 0 after 24 and 48 active hours starting full. The latter used the sofa's three-hour action. Six meal actions advanced the clock in a stocked kitchen fixture. Visual review covered exposed rooms during rain, the approach, damage, repairs and the reloaded cottage. The new comparison uses the same opening camera and twelve fixed steps. Different day lengths place the displayed times a minute apart. No new sustained 1080p performance result.
+
+---
+
+# Historical checks for earlier builds
+
 # Verification • 12 December 2026
 ## Functional
 Passed Node tests/sim.mjs. Day one, watering, harvest, powered pantry, baking after discovery, storage, spoilage, sitting with Pip, roof repairs, greenhouse, painting, satchel, incident responses, ignored surge and circuit recovery, gale and moth damage, pressure settings, save round trips, malformed and incompatible slot recovery. A single 120-day jump matched hourly steps with six weather conditions and three naturally generated warning categories on an unattended run. Moths were exercised with an affected crop in a separate fixture. This checks simulation consistency, not 120 days of human play.

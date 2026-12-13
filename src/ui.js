@@ -5,7 +5,7 @@ const paths = {
   hunger: 'M12 21C6 21 2 9 8 8Q12 7 13 9C24 4 20 22 12 21ZM12 8Q12 2 18 2 18 7 12 8L9 3',
   thirst: 'M12 2Q5 11 5 14A7 7 0 0 0 19 14Q19 11 12 2ZM8 14Q8 17 11 18',
   energy: 'M14 2 5 14H11L10 22 19 10H13Z',
-  morale: 'M12 22V12M12 15Q3 15 3 6Q12 6 12 15ZM12 11Q12 2 21 2Q21 11 12 11Z',
+  morale: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M8 9v1m8-1v1M7.5 14q4.5 5 9 0',
   night: 'M20 16A10 10 0 0 1 8 3 10 10 0 1 0 20 16Z',
   day: 'M7 12A5 5 0 1 0 17 12 5 5 0 1 0 7 12ZM12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',
   home: 'M2 12 12 3 22 12M5 10V21H19V10M10 21V14H14V21',
@@ -15,11 +15,12 @@ const paths = {
   build: 'M5 11V7Q5 4 8 4H16Q19 4 19 7V11M6 18V21M18 18V21M5 18Q3 18 3 16V11H7V14H17V11H21V16Q21 18 19 18Z',
   pause:'M8 5V19M16 5V19',
 }
-const icon = key => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`
+const vitals = [['health','Health'],['hunger','Fullness'],['thirst','Hydration'],['energy','Energy'],['morale','Morale']]
+const icon = key => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[key]||paths.health}"/></svg>`
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pad = n => String(Math.floor(n)).padStart(2,'0')
 const clock = s => pad(s.minute / 60) + ':' + pad(s.minute % 60)
-const titles = {pause:'Paused',settings:'Settings',keys:'Shortcuts',home:'Household',bag:'Pack',map:'Alder Vale',journal:'Journal',build:'Furnish',event:'Shelter',confirm:'Start again?',quit:'Leave the valley?',help:'Field guide',reload:'Load last save?'}
+const titles = {pause:'Paused',settings:'Settings',keys:'Shortcuts',home:'Household',bag:'Pack',map:'Alder Vale',journal:'Journal',build:'Furnish',event:'Shelter',confirm:'Start again?',quit:'Leave the valley?',reload:'Load last save?'}
 const shortcuts = {interact:'E',bag:'I',map:'M',journal:'J',home:'H',build:'B',event:'F'}
 const marks = ['bag','map','journal','home','build','pause']
 const btn = (action,label,detail='',disabled=false) => `<button data-act="${action}" ${disabled?'disabled':''}>${esc(label)}${detail?`<small>${esc(detail)}</small>`:''}</button>`
@@ -46,11 +47,12 @@ export function interfaceGame(api) {
     applyPrefs()
     target = null
     open('')
-    toast(`WASD to walk   ·   ${cfg().keys.interact} to interact   ·   Esc for the field guide`)
+
   }
   function open(id) {
+    ui.hidden=false
     binding = null
-    if ((id === 'settings' || id === 'help') && screen !== 'keys') parent = screen
+    if ((id === 'settings') && screen !== 'keys') parent = screen
     screen = id
     if (id === 'title') resume = sim.load()
     toast('')
@@ -58,8 +60,8 @@ export function interfaceGame(api) {
     update()
   }
   function back() {
-    if (binding) { binding = null; render(); return }
-    const prev = {title:'title',settings:parent,help:parent,keys:'settings',confirm:'title',reload:'pause',quit:'pause'}
+    binding = null
+    const prev = {title:'title',settings:parent,keys:'settings',confirm:'title',reload:'pause',quit:'pause'}
     open(prev[screen] ?? (screen ? '' : 'pause'))
   }
   function render(preserve=false) {
@@ -73,33 +75,26 @@ export function interfaceGame(api) {
       <div class="eyebrow valley"><svg width="54" height="31" viewBox="0 0 54 31" stroke="currentColor" stroke-width="1.2" fill="none"><path d="M1 27H53M12 27V16L22 7L32 16V27M8 19L22 6L36 19M27 10V5H30V13M19 27V19H24V27M43 27V2M37 13L43 3L49 13M35 19L43 8L51 19M34 24L43 13L52 24M5 27V21M2 24L5 19L8 24"/></svg>Alder Vale</div>
       <h1>Still<br>Home</h1><p>The world ended. Life didn’t.</p>
       <nav>${resume?btn('continue','Continue',`Day ${resume.day}   ·   ${sim.season(resume)}   ·   ${clock(resume)}`):''}
-      ${btn(resume?'confirm':'new','New game')}${btn('settings','Settings')}${btn('help','Field guide')}</nav></main>`
+      ${btn(resume?'confirm':'new','New game')}${btn('settings','Settings')}</nav></main>`
       return
     }
     let content = ''
     switch(screen) {
       case 'pause':
-        content = btn('back','Resume')+btn('save','Save game')+btn('reload','Load last save','',!sim.load())+btn('help','Field guide')+btn('settings','Settings')+btn('quit','Return to title')
+        content = btn('back','Resume')+btn('save','Save game')+btn('reload','Load last save','',!sim.load())+btn('settings','Settings')+btn('quit','Return to title')
         break
-      case 'confirm': content = '<p>A new game will replace your current story when the next save is made.</p>'+btn('new','Start a new game')+btn('back','Keep this story'); break
-      case 'quit': content = btn('saveQuit','Save and return to title')+btn('title','Leave without saving')+btn('back','Cancel'); break
-      case 'reload': content = '<p>Unsaved changes will be lost.</p>'+btn('continue','Load game')+btn('back','Cancel'); break
+      case 'confirm': content = '<p>A new game will replace your current story when the next save is made.</p>'+btn('new','Start a new game'); break
+      case 'quit': content = btn('saveQuit','Save and return to title')+btn('title','Leave without saving'); break
+      case 'reload': content = '<p>Unsaved changes will be lost.</p>'+btn('continue','Load game'); break
       case 'settings': {
         const choose = (key,name,values) => `<label>${name}<select data-pref="${key}">${values.map(v=>`<option ${prefs[key]==v?'selected':''}>${v}</option>`).join('')}</select></label>`
         const toggle = (key,name) => `<label>${name}<input type="checkbox" data-pref="${key}" ${prefs[key]?'checked':''}></label>`
-        content = choose('difficulty','Difficulty',['Gentle','Standard','Hard'])+choose('length','Minutes per day',[10,20,30,45,60])+choose('quality','Graphics',['Low','High'])+choose('scale','Interface size (%)',[85,100,110,125])+toggle('motion','Smooth camera')+toggle('contrast','High contrast')+
-        ['music','ambient','effects','ui'].map((key,i)=>`<label>${['Music','Ambience','Effects','Interface'][i]}<input type="range" min="0" max="1" step=".05" data-pref="${key}" value="${prefs[key]??.5}"></label>`).join('')+btn('keys','Change shortcuts')+btn('back','Done')
+        content = choose('difficulty','Resource pressure',['Gentle','Standard','Hard'])+choose('length','Day length · minutes',[10,20,30,40,45,50,60])+choose('frequency','Night visits',['Rare','Regular','Frequent'])+choose('quality','Graphics',['Low','High'])+choose('scale','Interface size (%)',[85,100,110,125])+toggle('motion','Smooth camera')+toggle('contrast','High contrast')+
+        ['music','ambient','effects','ui'].map((key,i)=>`<label>${['Music','Ambience','Effects','Interface'][i]}<input type="range" min="0" max="1" step=".05" data-pref="${key}" value="${prefs[key]??.5}"></label>`).join('')+btn('keys','Change shortcuts')
         break
       }
       case 'keys':
         content = Object.keys(shortcuts).map(key=>btn('key-'+key,(titles[key]||'Interact')+'   ·   '+(binding===key?'Press a letter…':keys[key]))).join('')+btn('defaults','Reset shortcuts')
-        break
-      case 'help':
-        content = `<p>Walk with WASD or the arrows. Hold Shift to run. Scroll to zoom, or press C to hide the interface.</p>
-          <p>Stand near something and press ${keys.interact}. Try making supper at the stove. Rest at your bed to see morning.</p>
-          <p>Plant seeds in the garden. Rain waters outdoor beds. Check the tank and power supply before setting off. Use the map to mark a destination.</p>
-          <p>Keep some supplies for repairs. When a warning appears, open Shelter to prepare. Time stops while a menu is open.</p>`+
-          Object.keys(shortcuts).map(key=>`<label>${titles[key]||'Interact'}<kbd>${keys[key]}</kbd></label>`).join('')+btn('back','Back')
         break
       case 'build': content = '<p>Choose a piece, then move the ring with the mouse or arrow keys. R rotates and Enter confirms. Esc cancels.</p>'+['Fern','Lamp','Chair','Rug','Remove'].map(k=>btn('place-'+k,k==='Remove'?'Remove a placed piece':k)).join('');break
       case 'map': content = chart(s); break
@@ -107,20 +102,31 @@ export function interfaceGame(api) {
         content = `<p class="summary">${esc(sim.summary(s,screen))}</p>` + sim.actions(s,screen).map((a,i)=>btn('do-'+i,a.label,a.detail,a.disabled)).join('')
     }
     const title = titles[screen] || api.sites.find(p=>p.id===screen)?.name || screen
-    overlay.innerHTML = `<aside role="dialog" aria-label="${esc(title)}"><header><div><div class="eyebrow">Day ${s.day} &nbsp; / &nbsp; ${esc(sim.season(s))} &nbsp; / &nbsp; ${clock(s)}</div><h2>${esc(title)}</h2></div><button data-act="back" aria-label="Close">Esc &nbsp; ×</button></header><div class="contents">${content}</div></aside>`
+    panel(title,content)
     if (preserve) {
       overlay.querySelector('.contents').scrollTop = scroll
       if (focus) overlay.querySelector(`[data-act="${focus}"]`)?.focus({preventScroll:true})
     }
   }
 
+  function panel(title,body) {
+    overlay.innerHTML=`<aside role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <header><h2>${esc(title)}</h2><button data-act="back" aria-label="Close"><kbd>Esc</kbd> Close</button></header>
+      <div class="contents">${body}</div><footer></footer></aside>`
+    const rows=overlay.querySelector('.contents'),footer=overlay.querySelector('footer')
+    const first=screen==='bag'?null:rows.querySelector(':scope > button:enabled')
+    if(first && !first.textContent.startsWith('Clear bed') && !['map','keys','settings'].includes(screen))footer.append(first)
+    else footer.innerHTML=btn('back','Done')
+  }
+
   function chart(s) {
-    const shown = api.sites.filter(p=>['store','farm','station','rail','pond','neighbor','tank','bench','plot0','bed'].includes(p.id))
+    const shown=api.sites.filter(p=>p.id==='bed'||s.seen.includes(p.id))
+    const display=p=>p.id==='bed'?'Wren cottage':p.name.replace(/^The /,'')
     const pos = p => `left:${50+(p.x-p.z)*.5}%;top:${50+(p.x+p.z)*.5}%`
-    return `<div class="chart"><div><i></i></div>${shown.map((p,i)=>`<button title="${esc(p.name)}" style="${pos(p)}" data-act="pin-${api.sites.indexOf(p)}">${i+1}</button>`).join('')}<b style="${pos(s)}"></b></div>
-    <p>The gold dot is you. Choose a destination to track it.</p>`+
+    return `<div class="chart"><div><i></i></div>${shown.map((p,i)=>`<button aria-label="${esc(display(p))}" title="${esc(display(p))}" style="${pos(p)}" data-act="pin-${api.sites.indexOf(p)}">${esc(display(p)[0])}</button>`).join('')}<b style="${pos(s)}"></b></div>
+    <p>The small ring marks your position. Choose a place to follow it.</p>`+
     (target?btn('clear','Clear destination'):'')+
-    shown.map((p,i)=>btn('pin-'+api.sites.indexOf(p),`${i+1}   ·   ${p.name}`,`${Math.round(Math.hypot(p.x-s.x,p.z-s.z))} m${s.found?.includes(p.id)?'  ·  Visited':''}`)).join('')
+    shown.map((p,i)=>btn('pin-'+api.sites.indexOf(p),display(p),`${Math.round(Math.hypot(p.x-s.x,p.z-s.z))} m${s.found?.includes(p.id)?'  ·  Visited':''}`)).join('')
   }
 
   function act(id) {
@@ -160,7 +166,7 @@ export function interfaceGame(api) {
     applyPrefs()
   })
   ui.addEventListener('click', e => {
-    if (api.placing()) return
+    if (api.placing()) { if(e.target.closest('[data-act=cancelPlacement]'))api.cancel();return }
     const button = e.target.closest('button[data-act]')
     if (button) act(button.dataset.act)
     else if (e.target===overlay && screen!=='title') back()
@@ -205,16 +211,16 @@ export function interfaceGame(api) {
     const html = `<section class="time">${icon(s.minute>1140||s.minute<360?'night':'day')}<strong>${clock(s)}</strong><span>Day ${s.day} · ${esc(sim.season(s))}<br>${esc(s.weather)}</span></section>
       ${direction}
       ${s.warning?`<button class="warning" data-act="event"><kbd>${keys.event}</kbd>${esc(s.warning)}</button>`:''}
-      <button class="vitals" data-act="home">${['health','hunger','thirst','energy','morale'].map((key,i)=>{
-        const n=Math.round(s[key])
-        return `<span title="${['Health','Fullness','Hydration','Energy','Morale'][i]} · ${n}%" class="${n<25?'low':''}">${icon(key)}<b><i style="width:${n}%"></i></b>${n}</span>`
+      <button class="vitals" data-act="home">${vitals.map(([key,label])=>{
+        const n=Number.isFinite(s[key])?Math.max(0,Math.min(100,Math.round(s[key]))):0
+        return `<span data-stat="${key}" class="${n<25?'low':''}">${icon(key)}<strong>${label}</strong><b><i style="width:${n}%"></i></b><output>${n}</output>${n<25?'<em>Low</em>':''}</span>`
       }).join('')}</button>
       <section class="tools">${marks.map(id=>`<button title="${titles[id]}" aria-label="${titles[id]}" data-act="${id}">${icon(id)}<small>${keys[id]||'Esc'}</small></button>`).join('')}</section>
-      ${api.placing()?'<section class="prompt">R &nbsp; Rotate &nbsp; · &nbsp; Enter &nbsp; Place &nbsp; · &nbsp; Esc &nbsp; Cancel</section>':p?`<button class="prompt" data-act="${p.id}"><kbd>${keys.interact}</kbd>${esc(p.name)}</button>`:''}`
+      ${api.placing()?'<section class="prompt"><kbd>R</kbd> Rotate · Enter to place <button data-act="cancelPlacement">Esc Cancel</button></section>':p?`<button class="prompt" data-act="${p.id}"><kbd>${keys.interact}</kbd>${esc(p.name)}</button>`:''}`
     if (html!==lastHUD) {hud.innerHTML=html;lastHUD=html}
   }
   applyPrefs()
   render()
   update()
-  return {update,paused:()=>!!screen,open,toast}
+  return {update,screen:()=>screen,paused:()=>!!screen,open,toast}
 }

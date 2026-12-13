@@ -15,7 +15,7 @@ try{
    callbacks.splice(0).forEach(f=>f(now))
   }
  })
- await page.goto(pathToFileURL('build/Still Home.html').href+'#review')
+ page.setDefaultTimeout(180000);await page.goto(pathToFileURL('build/Still Home.html').href+'#review')
  await page.evaluate(()=>{document.querySelector('[data-act=new]').click();for(let i=0;i<25;i++)advance()})
  const ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-pix_fmt','yuv420p','-crf','18','-movflags','+faststart','screenshots/Walk.mp4'],{stdio:['pipe','inherit','inherit']})
  const done=once(ff,'close')

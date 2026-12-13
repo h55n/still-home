@@ -1,9 +1,12 @@
+import {buildings} from './valley.js'
 import {rippled} from './surfaces.js'
 import * as T from 'three'
 import {box,cyl,ball,group,batch,glow,rnd as r,texture,shade} from './kit.js'
 
 export function village(scene,block,site) {
-  const g=group(scene), b=(...args)=>box(g,...args), c=(...args)=>cyl(g,...args)
+  const terrain=group(scene),rooms=[]
+  let g=terrain
+  const b=(...args)=>box(g,...args), c=(...args)=>cyl(g,...args)
   const iron='#383936',wood='#77563c',rust='#924934',bone='#d5c9a1',glass='#203638',black='#242529'
   function sign(x,y,z,w,h,text,bg) {
     const map=texture(512,ctx=>{
@@ -15,7 +18,7 @@ export function village(scene,block,site) {
     })
     map.colorSpace=T.SRGBColorSpace
     const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map}))
-    panel.position.set(x,y,z);scene.add(panel)
+    panel.position.set(x,y,z);panel.userData.dynamic=true;g.add(panel)
   }
   function crate(id,name,x,z){
     site(id,name,x,z);block(x,z,1.06,.78)
@@ -38,7 +41,7 @@ export function village(scene,block,site) {
   function house(x,z,color,title) {
     const barn=title==='MILL  7', flat=title==='SUNDRIES'
     const h=barn?4.2:3.2
-    block(x,z,8,5.5)
+    if(barn)block(x,z,8,5.5)
     b(x,h/2,z,8,h,5.5,color)
     b(x,.24,z,8.13,.45,5.64,'#70695e')
     for(let j=0;j<27;j++)b(x-3.9+.3*j,h/2,z+2.76,.025,h,.035,j%4?wood:iron)
@@ -88,13 +91,71 @@ export function village(scene,block,site) {
     }
     for(let i=0;i<75;i++)b(x+r()*11-5.5,.064,z+3+r()*2.5,.04+r()*.3,.025,r()*.24,[wood,iron,rust,bone][i%4],r()*6)
   }
-  house(-11,24,'#a69676','SUNDRIES')
-  crate('store','Bell’s general store',-8.65,27.75)
+  // Keep the original exteriors. Their front halves are replaced by
+  // furnished rooms at the threshold, with a clear central aisle.
+  for(const building of buildings){
+    const {x,z,id,name}=building,office=id==='station',bakery=id==='store'
+    const outer=group(scene),inner=group(scene)
+    rooms.push({building,outer,inner})
+    g=outer
+    house(x,z,office?'#6b776e':bakery?'#a69676':'#b59b5f',office?'VALE OIL':'')
+    batch(outer)
+    for(const side of [-1,1]){
+      block(x+4*side,z,.16,5.5)
+      block(x+side*2.45,z+2.75,3.1,.16)
+    }
+    block(x,z-2.75,8,.16)
+    g=inner
+    for(let j=0;j<24;j++)b(x,.046,z-2.64+j*.23,8,.11,.223,office?(j%2?'#777771':'#727473'):j%3?'#8d694d':'#9f7550')
+    b(x,1.58,z-2.75,8,3.2,.18,office?'#506660':'#b29976')
+    b(x-4,1.58,z,.18,3.2,5.5,'#a79879')
+    for(let h of [.2,1.06,3.14]){
+      b(x,h,z-2.64,8,.1,.12,wood);b(x-3.9,h,z,.12,.1,5.5,wood)
+    }
+    for(let k of [-1,1]){
+      b(x+2.1*k,1.96,z-2.6,1.88,1.47,.12,iron)
+      for(let a of [-1,1])for(let d of [-1,1])b(x+2.1*k+.44*a,1.96+.34*d,z-2.51,.81,.61,.04,'#65818a')
+    }
+    b(x-1.25,.136,z+.8,3.1,.045,2.24,office?'#374137':bakery?'#805042':'#546475')
+    for(let i=0;i<7;i++)b(x-1.25,.163,z+.8+(i-3)*.31,3.1,.013,.033,bone)
+    b(x-3.36,.95,z-.53,.83,1.82,3.36,wood)
+    for(let j=0;j<4;j++){
+      b(x-2.92,.35+j*.44,z-.53,.26,.05,3.4,bone)
+      for(let i=0;i<12;i++)c(x-2.85,.53+j*.44,z-1.99+.266*i,.087,.1,.26,[bone,rust,glass,iron][(i+j)%4])
+    }
+    block(x-3.37,z-.53,1.18,3.36)
+    b(x-1.15,.58,z-2.04,2.63,.96,.81,office?iron:wood)
+    b(x-1.15,1.08,z-2.04,2.72,.092,.9,bone)
+    block(x-1.15,z-2.04,2.63,.91)
+    if(office){
+      b(x-1.34,1.441,z-1.94,1.39,.609,.48,iron)
+      glow(g,x-1.33,1.5,z-1.684,1.06,.13,.04,'#fcc169')
+      b(x-1.86,2.087,z-2,.026,1.06,.027,black,0,.18)
+      for(let j=0;j<6;j++)b(x-1.84+j*.2,1.29,z-1.68,.1,.09,.08,bone)
+    }else{
+      for(let j=0;j<5;j++)ball(g,x-2+j*.43,1.27,z-2.05,.2,bakery?.13:.21,.17,bakery?'#d49551':'#69814c')
+      b(x+2.37,.47,z-1.8,2.4,.75,1.25,wood)
+      b(x+2.37,.93,z-1.78,2.46,.24,1.18,bakery?'#975b41':'#7d9394')
+      b(x+3.18,1.1,z-1.8,.57,.24,1.05,bone)
+      block(x+2.37,z-1.8,2.4,1.25)
+    }
+    const lamp=office?'#a9ddd0':'#ffc677'
+    c(x-.92,2.66,z-.54,.12,.32,.26,iron)
+    glow(g,x-.92,2.48,z-.54,.28,.12,.28,lamp)
+    c(x-.92,2.97,z-.54,.014,.014,.48,iron)
+    for(let i=0;i<6;i++)b(x-1.81+r()*.65,.18+i*.009,z+.49+r()*.8,.29,.009,.38,bone,r()-.5)
+    for(let j=0;j<3;j++){
+      const u=x+3.39,v=z+.11+j*.65
+      c(u,.42,v,.23,.27,.64,office?iron:'#8a4f36')
+      for(let i=0;i<8;i++)ball(g,u+Math.sin(i)*.13,.81+r()*.17,v+Math.cos(i)*.13,.13,.29,.067,office?rust:'#567746')
+    }
+    block(x+3.39,z+.75,.6,2)
+    crate(id,name,x+1.56,z+.43)
+    batch(inner)
+    g=terrain
+  }
   drum(-7.44,27.28,rust)
-  house(-23,2,'#687668','')
-  crate('neighbor','The empty bungalow',-25,5.8)
   house(10,-24,'#974e3e','MILL  7')
-  crate('farm','Seven Acre Mill',8,-20.08)
   for(let x of [3.5,16]){
     block(x,-24,3.36,3.36)
     c(x,3.2,-24,1.65,1.65,6.4,'#aeaa94',24)
@@ -123,7 +184,7 @@ export function village(scene,block,site) {
   b(10,4.6,24,8.7,.19,5.75,iron)
   for(let j=0;j<29;j++)b(5.78+j*.3,4.71,24,.065,.065,5.69,j%4?iron:rust)
   sign(10,4.21,27.1,3.6,.74,'VALE OIL','#853e2c')
-  crate('station','Vale Oil',10,25.7)
+
   drum(14.7,25,'#64746d')
   drum(15.5,25.4,rust)
   // Fishing pool and reed beds.
@@ -136,7 +197,6 @@ export function village(scene,block,site) {
   }
   for(let i=0;i<55;i++)b(-9+r()*6,.107,-26+r()*4,r()*.72,.006,.031,'#698782')
   for(let i=0;i<8;i++)b(-5,.18,-21+i*.28,1.55,.13,.26,i%2?wood:'#876a4d')
-  crate('pond','Bellwater pond',-4.7,-19.58)
   // Branch line, sleepers and crossing.
   b(-32,.01,0,3.1,.075,106,'#625b50')
   for(let i=-70;i<71;i++)b(-32,.08,i*.74,2.56,.09,.23,i%4?wood:iron)
@@ -146,7 +206,6 @@ export function village(scene,block,site) {
     b(-32+k*1.8,1.64,13+k*3.8,.14,3.28,.14,wood)
     for(let j of [-1,1])b(-32+k*1.8,2.89,13+k*3.8+.1*j,1.6,.21,.08,bone,0,j*.53)
   }
-  crate('rail','Alder crossing',-29,16.9)
   for(let i=0;i<11;i++)b(-32,.13,10.24+i*.53,1.29,.12,.49,wood)
   for(let x=-48;x<=48;x+=12){
     c(x,3.1,17,.09,.18,6.2,wood)
@@ -189,4 +248,7 @@ export function village(scene,block,site) {
   car(21,15.35,'#b29365')
   for(let i=0;i<405;i++)b(-40+r()*80,.018,10+(i%2)*6+r()*.96-.46,r()*.19,.018,r()*.15,[iron,wood,bone,rust][i%4],r()*6)
   batch(g)
+  return active=>rooms.forEach(({building,outer,inner})=>{
+    outer.visible=active!==building;inner.visible=!outer.visible
+  })
 }

@@ -1,13 +1,15 @@
 # STILL HOME • Alder Vale
 The world ended. Life didn’t.
 
-**First playable 0.1.0 for desktop.** Extract the archive, then double-click **build/Still Home.html** in Chrome on Windows with WebGL 2 enabled. No server, login, installer or network needed. Wait for the cottage to appear, then choose New game.
+**Thirty-day desktop slice.** Extract the archive, then double-click **build/Still Home.html** in Chrome on Windows with WebGL 2 enabled. No server, login, installer or network needed. Wait for the cottage to appear, then choose New game.
 
 ## Your first evening
 
-At 18:20 there is still charge in the battery. Walk toward the kitchen on the far wall. E at the range prepares soup or tea. At 19:00 look for a warning. F inside the cottage lets you spend a part or charge before 22:00. If the lights go out, use the grey power cabinet just outside the porch. The bed advances to 07:00 and can skip a warning.
+Press E by the shortwave radio at 18:20. Vale Oil reports lights near the pumps. The first night is quiet. Use the range for supper and sleep in the bedroom. On day two the radio can wake you for a 15:00 bulletin. Look down the road at dusk. F indoors opens the house charm. If the cottage takes damage at 22:00, look for a split and visit the restoration bench.
 
-Walk through the centre of the near-left wall to the porch (hold A and S together). The rain tank is on the garden side. Plant carrots or kale in the timber beds, check water and harvest when growth reaches 100%. Use the larder to keep produce fresh, and the workbench for paint, repairs and upgrades. Take the road to the abandoned store for a recipe. Search six supply crates to fill the bedroom gallery. Check the journal for the stories left behind. Spend time with Pip at the reading corner. There is no ending timer.
+A+S leads through the porch. Explore the yellow house west of home and follow the road to Vale Oil and the baker's cottage. Enter through the front doors. Search the baker's kitchen for a recipe. Rain waters the beds and fills the tank. The garden supports carrot, tomato and kale. The map records discoveries and the journal remembers changes to the house.
+
+A day defaults to 45 active minutes. On Standard, a full hydration bar covers about two active days. The tank is a separate shared supply. Settings include resource pressure, day length, visit frequency, interface size and contrast. The final broadcast is on day 30. You can keep tending the house afterward.
 
 | Input | Action |
 |---|---|
@@ -27,5 +29,5 @@ Use Node 24 with npm on Windows. Run `./setup.ps1` in PowerShell, or `npm ci --i
 
 See docs/Direction.md for the viewing log and engine decision, docs/Systems.md for game design and architecture, docs/Verification.md for QA, HANDOFF.md for known issues and ROADMAP.md for priorities.
 
-## Visual comparison
-See [before and after](screenshots/comparison.jpg) for matching 1920×1080 views of the first evening. The archive is Still-Home-0.1.0-visual.zip. The revised build includes the font license alongside the Three.js license. The original Walk.mp4 documents the previous build. Run `node tests/match.mjs after` for the current renderer and `node tests/perf.mjs` for separate still and moving samples.
+## Runtime evidence
+After building, run `node tests/month.mjs` for the accelerated playthrough and `node tests/failure.mjs` for controlled graphics, needs and menu scenarios. See [captured checks](screenshots/checks/index.html), [matching views](screenshots/slice-comparison.jpg) and [test notes](docs/Verification.md). The older comparison.jpg documents the previous lighting pass. Distribution archive is Still-Home-30-Days.zip.

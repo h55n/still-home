@@ -46,13 +46,13 @@ await page.click('[data-act=save]')
 await page.reload()
 await page.click('[data-act=continue]')
 assert.equal(await page.evaluate(()=>review.state().placed.length),1)
-for(const [name,x,z,minute,weather] of [['rain',2,8,1100,'Rain'],['day',0,9,820,'Clear'],['night',0,9,1390,'Clear'],['garden',9.7,2.6,900,'Clear'],['explore',10,27,1020,'Overcast'],['event',-3,6.7,1139.99,'Storm']]){
+for(const [name,x,z,minute,weather] of [['rain',2,8,1100,'Rain'],['day',0,9,820,'Clear'],['night',0,9,1390,'Clear'],['garden',9.7,2.6,900,'Clear'],['explore',10,27,1020,'Overcast'],['event',-3,6.7,899.999,'Storm']]){
  await page.evaluate(([x,z,minute,weather])=>{
- review.ui.toast('');const s=review.state();Object.assign(s,{x,z,minute,weather})
- if(x===9.7)s.plots.forEach((p,i)=>Object.assign(p,{crop:['Tomato','Kale','Sunflower','Carrot','Tomato'][i],growth:55+i*10}))
+ review.ui.toast('');const s=review.state();if(weather==='Storm')s.day=2;Object.assign(s,{x,z,minute,weather})
+ if(x===9.7)s.plots.forEach((p,i)=>Object.assign(p,{crop:['Tomato','Kale','Kale','Carrot','Tomato'][i],growth:55+i*10}))
  },[x,z,minute,weather])
  await capture(name)
- if(name==='event')assert.equal(await page.evaluate(()=>review.state().event),'surge')
+ if(name==='event')assert.equal(await page.evaluate(()=>review.state().event),'hollow')
 }
 console.log(await page.evaluate(()=>review.game.renderer.info.render))
 assert.equal(errors.length,0)

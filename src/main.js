@@ -1,7 +1,9 @@
+import {roomAt} from './valley.js'
+import {guard} from './guard.js'
 import './style.css'
 import * as T from 'three'
 import {view} from './view.js'
-import {fresh,tick,save} from './sim.js'
+import {fresh,tick,save,discover} from './sim.js'
 import {interfaceGame} from './ui.js'
 import {sound,listen} from './audio.js'
 import {furnishing} from './garden.js'
@@ -17,20 +19,24 @@ function blocked(x,z,r=.24){
  if(s.capacity>12&&Math.hypot(x-3.37,z-5.5)<.54+r)return true
  return Math.max(Math.abs(x),Math.abs(z))>48||walls.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)
 }
-const game=view((id,name,x,z)=>sites.push({id,name,x,z}),block)
+const safety=guard(document.querySelector("canvas"),()=>keys.clear())
+const game=safety.start(()=>view((id,name,x,z)=>sites.push({id,name,x,z}),block))
 game.scene.add(decor)
+safety.ready(()=>!playing||save(s))
 const indoors=()=>Math.abs(s.x)<6&&Math.abs(s.z)<4.5
 function nearest(){
  let min=2.16,best=null
  for(let p of sites){
+  if(roomAt(s.x,s.z)!==roomAt(p.x,p.z))continue
   if(indoors()!==(Math.abs(p.x)<6&&Math.abs(p.z)<4.5))continue
   const dist=Math.hypot(s.x-p.x,s.z-p.z)
+  if(p.id==="radio"&&s.day<=2&&dist<3.05&&!best)best=p
   if(dist<min){best=p;min=dist}
  }
  return best
 }
 const root=document.querySelector('#ui')
-const ui=interfaceGame({state:()=>s,sites,nearest,reset(state){s=state;playing=true;saveTimer=0;keys.clear()},sound:()=>sound(s),placing:()=>!!build,place})
+const ui=interfaceGame({state:()=>s,sites,nearest,reset(state){s=state;playing=true;saveTimer=0;keys.clear()},sound:()=>sound(s),placing:()=>!!build,cancel:()=>finish(false),place})
 function place(kind){
  if(!indoors())return ui.toast('Step inside the cottage first.')
  if(kind==='Remove'&&!s.placed.length)return ui.toast('There are no new pieces here yet.')
@@ -88,13 +94,9 @@ window.addEventListener('mousemove',e=>{
  build.z=T.MathUtils.clamp(Math.round(p.z*2)/2,-4,4);preview()
 })
 document.querySelector('canvas').onclick=()=>{if(build)finish(true)}
-let prev=performance.now()
-function frame(now){
- const dt=Math.min(.1,(now-prev)/1000);prev=now
- const title=document.querySelector('#overlay').classList.contains('title')
- if(title)playing=false
- const paused=ui.paused()||!!build||document.hidden
- let vx=0,vz=0
+let prev=performance.now(),vx=0,vz=0
+function simulate(dt,paused){
+ vx=vz=0
  if(!paused){
   for(let key of keys){let [u,v]=axis(key);vx+=.7071*(u+v);vz+=.7071*(v-u)}
   const speed=(keys.has('shift')?5.6:3.4)/Math.max(1,Math.hypot(vx,vz));vx*=speed;vz*=speed
@@ -102,20 +104,33 @@ function frame(now){
    if(!blocked(s.x+vx*dt/4,s.z))s.x+=vx*dt/4;else vx=0
    if(!blocked(s.x,s.z+vz*dt/4))s.z+=vz*dt/4;else vz=0
   }
+  discover(s)
   tick(s,dt*24/s.settings.length)
   if((saveTimer+=dt)>30){saveTimer=0;if(!save(s))ui.toast('Save unavailable. Check browser storage.')}
  }else keys.clear()
+}
+function draw(dt,title){
  let next=JSON.stringify(s.placed)
  if(next!==stamp){
-  stamp=next;decor.clear()
+  decor.clear()
   for(let p of s.placed){
    let o=furnishing(p.kind);o.position.set(p.x,.16,p.z);o.rotation.y=p.rotation||0;decor.add(o)
   }
+  stamp=next
  }
  decor.visible=indoors()
- ui.update();listen(s,dt,!!(vx||vz),paused)
  game.render(s,dt,vx,vz,title)
+}
+function frame(now){
  requestAnimationFrame(frame)
+ const recovering=safety.down
+ const dt=recovering?0:Math.min(.1,Math.max(0,(now-prev)/1000));prev=now
+ const title=document.querySelector('#overlay').classList.contains('title')
+ if(title)playing=false
+ const paused=ui.paused()||!!build||document.hidden||recovering
+ if(!safety.draw(game.renderer,()=>{draw(dt,title);ui.update()},game.invalidate))return
+ simulate(dt,paused)
+ try{listen(s,dt,!!(vx||vz),paused)}catch(error){console.error('Audio unavailable',error)}
 }
 requestAnimationFrame(frame)
 if(location.hash==='#review')window.review={state:()=>s,sites,walls,blocked,game,ui,nearest,place}

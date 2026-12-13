@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage({viewport:{width:1024,height:576}})
- await page.goto(pathToFileURL('build/Still Home.html').href+'#review')
+ page.setDefaultTimeout(180000);await page.goto(pathToFileURL('build/Still Home.html').href+'#review')
  await page.click('[data-act=new]')
  await page.waitForTimeout(1200)
  const clip=await page.evaluate(async()=>{

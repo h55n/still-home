@@ -1,3 +1,4 @@
+import {buildings} from './valley.js'
 import * as T from 'three'
 import {rnd as r,texture,box,cyl,ball,batch,group,shade} from './kit.js'
 export const wind={value:0}
@@ -49,7 +50,9 @@ export function land(scene,block){
  for(let i=0;i<410;i++){
   let x=r()*114-57,z=r()*114-57
   if(i<6)[x,z]=[[-9,1],[-7,-7],[3,-9],[14,-4],[-14,8],[21,7]][i]
-  if(Math.abs(x+23)<6&&Math.abs(z-2)<6||Math.abs(z-13)<5||Math.abs(x+32)<3||i>=6&&Math.abs(x)<17&&Math.abs(z)<11||x>17&&z<-8||Math.abs(z-24)<7||z< -17&&Math.abs(x)<17)continue
+  if(Math.abs(x-20)<6&&Math.abs(z-24)<5||Math.abs(x+23)<6&&Math.abs(z-2)<6||Math.abs(z-13)<5||Math.abs(x+32)<3||i>=6&&Math.abs(x)<17&&Math.abs(z)<11||x>17&&z<-8||Math.abs(z-24)<7||z< -17&&Math.abs(x)<17)continue
+  // Keep the full dollhouse cutaway clear of foreground tree crowns.
+  if(buildings.some(b=>x>b.x-4&&x<b.x+15&&z>b.z-3&&z<b.z+16&&Math.abs((x-b.x)*.745-(z-b.z)*.667)<7.8))continue
   let h=4+r()*5
   block(x,z,.48,.48);cyl(trunks,x,h*.33,z,.1,.34,h*.66,'#47372b')
   const tone=['#69702e','#455334','#59602c','#364a31','#916b2e'][i%5]
@@ -66,6 +69,7 @@ export function land(scene,block){
   let x=r()*108-54,z=r()*108-54
   if(i<5000){x=r()*30-15;z=r()*22-12}
   if(Math.abs(z-13)<3.2||Math.abs(x+32)<1.6||Math.abs(x)<6.3&&Math.abs(z)<5||Math.abs(x)<1.2&&z>0&&z<11||x>6&&x<13&&z>-6&&z<6||Math.abs(z-24)<4||z< -17&&Math.abs(x)<12)continue
+  if(buildings.some(b=>Math.abs(x-b.x)<4.35&&Math.abs(z-b.z)<3.18))continue
   let wheat=x>17&&z<-8
   let h=wheat?1.28:.11+r()*.37*(1+.45*Math.sin(x+Math.sin(z)))
   blades.push([x,h*.47,z,wheat?1.7:.5+h,h,wheat?'#dabe72':['#928c54','#727545','#566234','#968a52'][i%4],r()*3])
