@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node tests/sim.mjs",
-    "verify": "npm run build && npm test && node tests/render.mjs",
+    "verify": "npm run build && npm test && node tests/render.mjs && node tests/day.mjs",
     "record": "node tools/record.mjs"
   },
   "dependencies": {

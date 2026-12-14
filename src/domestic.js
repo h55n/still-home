@@ -21,7 +21,7 @@ export function domestic(scene,inside,{door,curtains}){
  }
  curtains[0].name='Curtain'
  const range=group(inside)
- const dial=box(range,-.706,1.192,3.935,.57,.075,.022,'#feb959')
+ const dial=box(range,-1.55,1.192,3.535,.57,.075,.022,'#feb959')
  dial.material=new T.MeshBasicMaterial({color:0xffba61})
  const fire=group(range)
  box(fire,-4.3,.774,-3.33,.64,.29,.035,'#251d1b')
@@ -39,7 +39,7 @@ export function domestic(scene,inside,{door,curtains}){
  steam[0].name='Steam'
  // Trails on actual panes, only between the timber rails.
  const glass=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
-  color:0xb4d6f3,transparent:true,depthWrite:false,opacity:.56,side:T.DoubleSide
+  color:0xb4d6f3,transparent:true,depthWrite:false,opacity:.13,side:T.DoubleSide
  }),128)
  glass.name='Runnels';glass.frustumCulled=false
  range.add(glass)
@@ -56,9 +56,9 @@ export function domestic(scene,inside,{door,curtains}){
   glassBulb.color.set(0xffdc99).multiplyScalar((1-day)*3)
   beams.visible=day<.94
   const near=Math.hypot(s.x,s.z-4.5)
-  spring(door,near<2.65?1.53:0,dt)
-  door.visible=!cut||near<2.68
-  if(!cut)return
+  spring(door,near<(s.z>4.5?4.65:2.85)&&Math.abs(s.x)<1.45?-1.53:0,dt)
+  door.visible=true
+
   const storm=s.weather==='Storm'
   curtains.forEach((g,i)=>{
    g.rotation.x=-(storm?.062:.025)*(1+.56*Math.sin(t*1.8+i*.31)+.4*Math.sin(t*3.1+i))

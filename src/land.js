@@ -5,7 +5,6 @@ export const wind={value:0}
 function cards(scene,map,items,trees=false){
  const mat=new T.MeshLambertMaterial({map,alphaTest:.28,side:T.DoubleSide})
  mat.onBeforeCompile=s=>{
-  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a=0.;')
   s.uniforms.clock=wind
   s.vertexShader='uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  transformed.x+=.015*uv.y*sin(clock*1.8+instanceMatrix[3].x*.65+instanceMatrix[3].z*.32);`)
@@ -41,7 +40,7 @@ export function land(scene,block){
   for(let i=0;i<560;i++){let t=r()*6.28,d=Math.pow(r(),.7)*60;c.beginPath();c.ellipse(64+Math.cos(t)*d,64+Math.sin(t)*d,2+r()*6,1+r()*2,t+r(),0,7);c.fill()}
  })
  let grass=texture(128,c=>{
-  for(let i=0;i<33;i++){
+  for(let i=0;i<24;i++){
    let x=30+r()*68,y=r()*92,t=x+(r()-.5)*56
    c.fillStyle=i%3?'white':'#aaa';c.beginPath();c.moveTo(x,128);c.quadraticCurveTo(x,y+26,t,y);c.lineTo(x+2.8,128);c.fill()
   }
@@ -68,11 +67,11 @@ export function land(scene,block){
  for(let i=0;i<49000;i++){
   let x=r()*108-54,z=r()*108-54
   if(i<5000){x=r()*30-15;z=r()*22-12}
-  if(Math.abs(z-13)<3.2||Math.abs(x+32)<1.6||Math.abs(x)<6.3&&Math.abs(z)<5||Math.abs(x)<1.2&&z>0&&z<11||x>6&&x<13&&z>-6&&z<6||Math.abs(z-24)<4||z< -17&&Math.abs(x)<12)continue
+  if(x>3.9&&x<16.1&&z>18.85&&z<29.1||Math.abs(z-13)<3.2||Math.abs(x+32)<1.6||Math.abs(x)<6.3&&Math.abs(z)<5||Math.abs(x)<1.2&&z>0&&z<11||x>6&&x<13&&z>-6&&z<6||Math.abs(z-24)<4||z< -17&&Math.abs(x)<12)continue
   if(buildings.some(b=>Math.abs(x-b.x)<4.35&&Math.abs(z-b.z)<3.18))continue
   let wheat=x>17&&z<-8
   let h=wheat?1.28:.11+r()*.37*(1+.45*Math.sin(x+Math.sin(z)))
-  blades.push([x,h*.47,z,wheat?1.7:.5+h,h,wheat?'#dabe72':['#928c54','#727545','#566234','#968a52'][i%4],r()*3])
+  blades.push([x,h*.47,z,wheat?1.7:.27+h*.55,h,wheat?'#dabe72':['#928c54','#727545','#566234','#968a52'][i%4],r()*3])
  }
  return {grass:cards(scene,grass,blades),trees:cards(scene,leaf,canopy,true),ground}
 }

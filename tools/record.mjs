@@ -6,7 +6,7 @@ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swi
 try{
  const page=await browser.newPage({viewport:{width:1024,height:576}})
  page.setDefaultTimeout(180000);await page.goto(pathToFileURL('build/Still Home.html').href+'#review')
- await page.click('[data-act=new]')
+ await page.waitForFunction(()=>window.review)
  await page.waitForTimeout(1200)
  const clip=await page.evaluate(async()=>{
   const canvas=document.querySelector('canvas'),stream=canvas.captureStream(30)
@@ -26,10 +26,10 @@ try{
   rec.start()
   const rest=ms=>new Promise(ok=>setTimeout(ok,ms))
   await rest(950)
-  await walk('as',s=>s.z>=10)
+  await walk('w',s=>s.z>=10)
   const outside=review.state().z
   await rest(1600)
-  await walk('wd',s=>s.z<=1.4)
+  await walk('s',s=>s.z<=1.4)
   const inside=review.state().z
   await rest(1200)
   rec.stop();await end

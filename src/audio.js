@@ -117,6 +117,7 @@ export function listen(s,dt,walking,paused) {
   smooth(effects,(s.settings.effects??0.5)*p)
   smooth(music,s.radio?(s.settings.music??0.5)*p/(1+distance*distance/43):0)
   smooth(beds.static,0.022)
+  if(voiceBus)smooth(voiceBus,1.65/(1+distance*distance/105))
   smooth(beds.wind,(home?0.18:0.43)*gust*(storm?2:1))
   smooth(beds.leaves,(home?0.008:0.062)*gust)
   beds.rain.gain.cancelScheduledValues(t)
@@ -133,7 +134,7 @@ export function listen(s,dt,walking,paused) {
   previous=sheltered
   step=Math.max(0,step-dt)
   if(walking && !step){
-    step=0.34
+    step=walking>4?.22:walking>2?.29:.43
     rustle(effects,sheltered?650:wet?1100:2100,0.19,home?0.15:0.27,random(-0.15,0.15))
     tone(effects,random(120,155),64,home?0.125:0.072,0.26)
   }
@@ -166,4 +167,41 @@ export function mix(){
  return Object.fromEntries([...Object.entries(beds).map(([k,v])=>[k,v.gain.value]),
   ['lowpassHz',snowFilter.frequency.value],['music',music.gain.value],
   ['effects',effects.gain.value],['ambient',ambient.gain.value],['ui',lastUI]])
+}
+import relay from './relay.mp3'
+import hold from './hold.mp3'
+import warning from './warning.mp3'
+import broke from './broke.mp3'
+let speech,voiceBus
+export function stopVoice(){
+ if(speech){speech.pause();speech=null}
+}
+function broadcast(src,notice){
+ stopVoice()
+ voiceBus??=gain(effects,1.65)
+ speech=new Audio(src)
+ ctx.createMediaElementSource(speech).connect(voiceBus)
+ rustle(effects,2100,.28,.62)
+ speech.play().catch(e=>{if(e.name!=='AbortError')notice('Radio unavailable')})
+}
+export function cue(s,notice,prior,hit,active,beat){
+ const r=s.run,f=r.foe
+ if(!ctx)return
+ if(f.hit>hit||r.action?.kind==='stagger'){
+  tone(effects,143,38,.36,.4);rustle(effects,680,.32,.25);return
+ }
+ if(!active&&f.active){tone(effects,89,32,.22,1.6,0,0,'triangle');return}
+ if(r.beat===beat)return
+ if(prior?.id==='radio'&&prior===r.action){
+  broadcast(r.fixed?hold:r.failed?broke:relay,notice)
+ }else if(prior?.id==='tank'||prior?.kind==='drink'){
+  rustle(effects,930,.24,.85)
+  for(let i=0;i<5;i++)tone(effects,280+i*25,490,.06,.15,i*.14)
+ }else if(prior?.id==='bench'||r.failed&&s.minute<1201){
+  for(let i=0;i<3;i++)tone(effects,180,48,.17,.28,i*.21)
+  if(r.failed&&s.radio)broadcast(broke,notice)
+ }else if(s.event&&s.radio&&!r.fixed&&s.minute<901)broadcast(warning,notice)
+ else if(prior?.kind==='sleep'||s.event){
+  tone(effects,380,280,.14,1.6);tone(effects,570,420,.07,2)
+ }else rustle(effects,1400,.18,.34)
 }

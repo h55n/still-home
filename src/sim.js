@@ -94,15 +94,50 @@ function decay(s,inventory,key,rate) {
     note(s,'Soft produce moved to compost.')
   }
 }
+// Dawn reopens the well and starts another watch.
+// Run these from the shared clock so sleeping or working cannot skip impact.
+function watch(s) {
+  const r=s.run
+  if(s.minute===420){
+    r.fixed=r.failed=r.delivered=r.traded=s.ward=false
+    r.fetched=r.canister
+    r.foe=watcher()
+    s.nextNight=s.day
+  }
+  if(s.minute===900){
+    s.event='hollow'
+    s.warning='The Hollow approaches · 20:00'
+    r.beat++
+  }
+  if(s.minute!==1200)return
+  s.event=null;s.warning='';s.lastEvent=s.day;s.ward=false
+  r.beat++
+  if(r.fixed){
+    s.held++
+    note(s,'The porch held.')
+  }else{
+    r.failed=s.breach=true
+    s.roof=clamp(s.roof-32)
+    s.water=Math.max(0,s.water-1)
+    s.health=clamp(s.health-35)
+    note(s,'The roof split. A bottle shattered.')
+  }
+}
+export function watcher(){
+  return {x:10,z:25.5,yaw:Math.PI,hp:2,hit:0,attack:-1,active:false,speed:0,down:0,turn:0}
+}
 function hourly(s,sleep) {
   if(s.minute===360 || s.minute===960)weather(s)
   const rain=['Rain','Storm'].includes(s.weather)
   const cold=season(s)==='Winter' || s.weather==='Snow'
   const day=dayPart(s), home=inside(s), drain=pressure(s)*(sleep?0.53:1)
   if(s.minute===0&&s.day===30)note(s,'Thirty days home. The kitchen window still catches the dawn.')
-  if(s.minute===900)forecast(s)
-  if(s.minute===1320 && s.event)resolve(s)
-  if(rain)s.water=clamp(s.water+(s.capacity>12?3:2),s.capacity)
+  if(s.run)watch(s)
+  else {
+    if(s.minute===900)forecast(s)
+    if(s.minute===1320 && s.event)resolve(s)
+    if(rain)s.water=clamp(s.water+(s.capacity>12?3:2),s.capacity)
+  }
   if(s.grid>0){
     const generation=day?(s.solar?12:5)*(rain?0.4:1):0
     s.power=clamp(s.power+generation-(0.45+Number(s.lights)*1.5+Number(s.radio)+Number(s.heater)*2))
@@ -114,10 +149,11 @@ function hourly(s,sleep) {
   const temp=(cold?25:66)+(day?8:0)+(home?comfort/5+(s.heater?40:0):rain?-22:-8)
   s.warmth=clamp(s.warmth+(temp-(s.breach&&home?15:0)-s.warmth)*0.2)
   s.hunger=clamp(s.hunger-drain*2.35)
-  s.thirst=clamp(s.thirst-pressure(s)*(100/48))
+  s.thirst=clamp(s.thirst-pressure(s)*(s.run?1.5:100/48))
   s.energy=clamp(s.energy+(sleep?11:-drain*(s.warmth<40?4:2.7)))
   s.morale=clamp(s.morale+(home?(comfort-60)/55+(s.radio?0.8:0):-0.45)-(s.energy<15?1:0))
-  s.health=clamp(s.health+(Math.min(s.energy,s.thirst,s.hunger,s.warmth)<15?-drain*3:1))
+  if(!s.run||s.health>0)
+    s.health=clamp(s.health+(Math.min(s.energy,s.thirst,s.hunger,s.warmth)<15?-drain*3:(s.run ? .25 : 1)))
   decay(s,s.bag,'age',1)
   decay(s,s.storage,'storedAge',powered(s)?0.2:1)
   s.plots.forEach((p,i)=>{
@@ -142,6 +178,7 @@ export function tick(s,minutes,sleep=false) {
     s.minute=next
     if(next===1440){s.minute=0;s.day++}
     hourly(s,sleep)
+    if(s.run&&s.health<=0)return
   }
 }
 
@@ -330,6 +367,20 @@ export function actions(s,id) {
 const slot='still-home.v1'
 const validPercent=n=>Number.isFinite(n) && n>=0 && n<=100
 const validItem=n=>Number.isSafeInteger(n) && n>=0
+function validRun(r,day){
+  if(!r || !Number.isFinite(r.yaw) || !['','water','food','part'].includes(r.carry))return false
+  if(!['dead','lamp','delivered','fetched','traded','fixed','failed','canister'].every(k=>typeof r[k]==='boolean'))return false
+  if(!validItem(r.beat)||!validItem(r.broadcast))return false
+  const f=r.foe,a=r.action
+  if(!f || typeof f.active!=='boolean' || ![f.x,f.z,f.yaw,f.hp,f.hit,f.attack,f.speed,f.down].every(Number.isFinite))return false
+  if(![-1,0,1].includes(f.turn??0))return false
+  if(a===null)return !r.dead
+  if(!a || !['interact','pickup','eat','drink','sleep','sit','attack','stagger','death'].includes(a.kind))return false
+  if(typeof a.id!=='string'||!Number.isFinite(a.duration)||a.duration<=0||!Number.isFinite(a.t)||a.t<0||a.t>a.duration)return false
+  if(['sit','sleep'].includes(a.kind)&&(!Number.isFinite(a.start)||Math.abs(a.start-(day-1)*1440)>1440||
+    !Number.isFinite(a.until)||a.until<0||a.until>1440))return false
+  return r.dead===(a.kind==='death')
+}
 function decode(raw) {
   try {
     const s=JSON.parse(raw)
@@ -341,6 +392,7 @@ function decode(raw) {
       s.settings={...baseline.settings,...s.settings}
     }
     for(const key in baseline){
+      if(key==='event')continue // nullable string, validated below
       if(typeof s[key]!==typeof baseline[key] || (typeof baseline[key]==='number' && !Number.isFinite(s[key])))return null
       if(Array.isArray(baseline[key]) && !Array.isArray(s[key]))return null
     }
@@ -348,6 +400,7 @@ function decode(raw) {
     if(!['Clear','Overcast','Fog','Rain','Storm','Snow'].includes(s.weather))return null
     if(!s.found.every(k=>Object.hasOwn(sites,k)) || !s.log.every(k=>typeof k==='string'))return null
     if(s.event!==null && s.event!=='hollow')return null
+    if(Object.hasOwn(s,'run')&&!validRun(s.run,s.day))return null
     if(!names.every(k=>validItem(s.bag[k]) && validItem(s.storage[k])))return null
     for(const plot of s.plots)if(plot?.crop==='Sunflower')plot.crop='Kale'
     if(s.plots.length!==5 || !s.plots.every(p=>(p.crop===null || Object.hasOwn(crops,p.crop)) &&

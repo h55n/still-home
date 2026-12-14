@@ -18,10 +18,11 @@ function field(wave=false){
   }
  }
  for(let i=0;i<n*n;i++){
-  let dx=height[i]-height[(i+1)%(n*n)],dy=height[i]-height[(i+n)%(n*n)]
+  let dx=height[i]-height[(i+1)%n===0?i-n+1:i+1],dy=height[i]-height[(i+n)%(n*n)]
   const norm=new T.Vector3(dx,dy,1).normalize()
   data.set([128+norm.x*126,128+norm.y*126,128+norm.z*126,255],4*i)
-  rough.set([255,Math.min(255,212+height[i]*27),255,255],4*i)
+  const pit=Math.max(0,Math.min(255,128+height[i]*104))
+  rough.set([pit,Math.min(255,187+height[i]*56),255,255],4*i)
  }
  return [data,rough].map(bytes=>{
   const m=new T.DataTexture(bytes,n,n);m.wrapS=m.wrapT=T.RepeatWrapping
@@ -39,13 +40,10 @@ export function rippled(mesh){
 }
 export function surfaces(scene,base,shell){
  const exposed=new Set()
- const metal=new Set(['#343837','#383936','#3e4948','#3a4548','#404849','#374145','#496064','#b88a5c','#596059','#485d59'])
+ const metal=new Set(['#343837','#383936','#3e4948','#3a4548','#404849','#374145','#496064','#bc8e45','#596059','#485d59','#878476','#959388','#924934','#35584b'])
  for(const g of [base,shell])g.traverse(o=>{
   if(!o.isInstancedMesh||!o.material.isMeshStandardMaterial)return
-  const m=new T.MeshPhysicalMaterial()
-  T.MeshStandardMaterial.prototype.copy.call(m,o.material)
-  m.defines={STANDARD:'',PHYSICAL:''}
-  o.material=m;exposed.add(m)
+  exposed.add(o.material)
  })
  const done=new Set()
  scene.traverse(o=>{
@@ -53,7 +51,21 @@ export function surfaces(scene,base,shell){
   if(!m?.isMeshStandardMaterial||done.has(m)||m.normalMap===ripples)return
   done.add(m)
   if(!m.normalMap){m.normalMap=normalMap;m.roughnessMap=roughnessMap;m.normalScale.setScalar(.18)}
-  if(m.map?.image?.width===2048){m.normalMap=normalMap.clone();m.roughnessMap=roughnessMap.clone();m.normalMap.repeat.set(84,84);m.roughnessMap.repeat.set(84,84);return}
+  if(m.map?.image?.width===2048){
+   m.normalMap=normalMap.clone();m.roughnessMap=roughnessMap.clone()
+   m.normalMap.repeat.set(92,92);m.roughnessMap.repeat.set(41,41)
+   m.normalScale.setScalar(.28)
+   // The road shares a single terrain draw with moss and verge. Use its
+   // actual UV footprint to vary roughness with the asphalt's water film.
+   m.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     float road=1.-smoothstep(2.92,3.2,abs((.5-vMapUv.y)*128.-13.));
+     float film=road*(1.-smoothstep(.48,.86,roughness));
+     roughnessFactor=mix(max(.72,roughnessFactor),max(.16,roughnessFactor*.83),film);
+     diffuseColor.rgb*=mix(1.,.69,film);`)
+   }
+   return
+  }
   if(!o.isInstancedMesh)return
   if(o.instanceColor){
    let colors=o.instanceColor,attr=new Float32Array(o.count)
@@ -63,19 +75,37 @@ export function surfaces(scene,base,shell){
    const geo=new T.BufferGeometry();geo.index=original.index
    for(const [k,v] of Object.entries(original.attributes))geo.setAttribute(k,v)
    geo.setAttribute('patina',new T.InstancedBufferAttribute(attr,1));o.geometry=geo
+   const box=original.type==='BoxGeometry'
+   // Distances to the four cut edges are measured in metres, so a table
+   // gets the same width of wear as an entire plank of siding.
+   m.customProgramCacheKey=()=>box?'wear-flat':'wear-round'
    m.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute float patina; varying float alloy;\n'+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+    const varying='varying float alloy; varying vec4 edgeDistance;\n'
+    shader.vertexShader='attribute float patina;\n'+varying+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
      alloy=patina;
      vec3 metres=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
      vec2 size=abs(normal.y)>.7?metres.xz:(abs(normal.x)>.7?metres.zy:metres.xy);
-     vNormalMapUv=vRoughnessMapUv=uv*max(vec2(.1),size/vec2(1.55,.84));
-     vMapUv=vNormalMapUv;`)
-    shader.fragmentShader='varying float alloy;\n'+shader.fragmentShader.replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,alloy);')
+     edgeDistance=vec4(uv*size,(1.-uv)*size);
+     vec2 offset=fract(instanceMatrix[3].xz*vec2(.617,.382));
+     vNormalMapUv=vRoughnessMapUv=offset+uv*max(vec2(.1),size/vec2(1.55,.84));
+     #ifdef USE_MAP
+      vMapUv=vNormalMapUv;
+     #endif`)
+    shader.fragmentShader=varying+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+     metalnessFactor=max(metalnessFactor,alloy);
+     float pit=texture2D(roughnessMap,vRoughnessMapUv).r;
+     diffuseColor.rgb*=.85+.24*pit;
+     ${box?`vec2 sides=min(edgeDistance.xy,edgeDistance.zw);
+     float edge=min(sides.x,sides.y);
+     float wear=(1.-smoothstep(.001,.003+.014*pit,edge))*smoothstep(.25,.8,pit);
+     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.52,.35,.19),vec3(.52,.54,.55),alloy),wear*.27);
+     roughnessFactor=mix(roughnessFactor,.32,wear);`:''}
+     roughnessFactor*=1.-alloy*.32;`)
    }
   }
  })
  return (wet,t)=>{
-  for(const m of exposed){m.roughness=wet?.30:.87;m.clearcoat=wet?.38:0;m.clearcoatRoughness=.24}
+  for(const m of exposed)m.roughness=wet?.46:.87
   ripples.offset.set(t*.044,t*-.025);ripples.rotation=.04*Math.sin(t)
  }
 }

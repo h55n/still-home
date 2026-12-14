@@ -1,191 +1,186 @@
-import {movingShadow,liveLight} from './live.js'
 import * as T from 'three'
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
-import {Pass, FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
-// Orthographic depth is linear. Keep distance and sample offsets in metres.
-const vertexShader='varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
-const header=`varying vec2 v;
-uniform sampler2D imageTex, depthTex, aoTex, bloomTex;
+// All optical operations up to the final grade are in linear HDR. The camera
+// can move between every pair of frames, so never reuse colour or depth.
+const vertexShader='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
+const header=`
+varying vec2 v;
+uniform sampler2D sceneTex,zTex,airTex,glowTex,blurTex;
 uniform vec2 pixel;
-uniform float heightM,focusM,clock,span,nearM,exposure,aoScale;
-float depthAt(vec2 p){return texture2D(depthTex,p).x*span+nearM;}
+uniform mat4 worldFromClip,clipFromWorld;
+uniform vec3 eye,torch,axis;
+uniform float focusM,clock,wet,power,nearM,farM,aperture;
+float linearZ(float z){return nearM*farM/(farM-z*(farM-nearM));}
+float depthAt(vec2 uv){return linearZ(texture2D(zTex,uv).x);}
+float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 `
-class LensPass extends Pass {
- constructor(uniforms,body,target){
-  super()
-  this.needsSwap=false
-  this.target=target
-  this.quad=new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:header+body,depthWrite:false,depthTest:false,toneMapped:false}))
+
+// March only on wet, exposed asphalt and concrete. The reflected ray hits
+// geometry in this frame's depth buffer. Fade at disocclusions and edges.
+const atmosphere=`
+vec3 reflectLight(vec3 p,vec3 ray,float jitter){
+ if(wet<.5||abs(p.y)>.073) return vec3(0.);
+ bool road=abs(p.z-13.)<3.;
+ bool island=abs(p.x-10.)<6.&&abs(p.z-24.)<5.;
+ if(!road&&!island)return vec3(0.);
+ vec3 reflected=vec3(ray.x,-ray.y,ray.z);
+ reflected.y+=.014*sin(p.z*58.+sin(p.x*14.))+.044*(jitter-.5);
+ vec4 from=clipFromWorld*vec4(p,1.);
+ vec4 delta=clipFromWorld*vec4(reflected,0.);
+ float last=0.;
+ for(int i=1;i<=16;i++){
+   float n=float(i)+.75*jitter;
+   float d=.075*n*n+.12;
+   vec4 q=from+delta*d;
+   vec2 uv=q.xy/q.w*.5+.5;
+   if(q.w<.1||any(greaterThan(abs(uv-.5),vec2(.5))))break;
+   float gap=q.w-depthAt(uv);
+   if(gap>=0.){
+     if(gap>1.5+.16*n)break;
+     // Refine the crossing for narrow fixtures.
+     for(int j=0;j<3;j++){
+       float mid=(last+d)*.5;
+       vec4 m=from+delta*mid;
+       vec2 sampleUv=m.xy/m.w*.5+.5;
+       if(m.w>depthAt(sampleUv)){d=mid;uv=sampleUv;}
+       else last=mid;
+     }
+     float border=1.-smoothstep(.41,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+     float gloss=.10+.23*pow(1.-abs(ray.y),3.);
+     float puddles=.72+.28*sin(p.x*2.5+sin(p.z*5.)+sin(p.z*1.8));
+     return min(texture2D(sceneTex,uv).rgb,vec3(3.))*gloss*puddles*border;
+   }
+   last=d;
  }
- render(r,write,read){
-  const u=this.quad.material.uniforms
-  u.imageTex.value=read.texture;u.depthTex.value=read.depthTexture
-  r.setRenderTarget(this.target||null);this.quad.render(r)
- }
+ return vec3(0.);
 }
-const occlusion=liveLight+`
-uniform sampler2D cachedDepth;
-uniform vec2 crop;
-uniform vec3 shift;
 void main(){
- float d=depthAt(v);
- vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
- vec2 slope=vec2(depthAt(v+dx)-depthAt(v-dx),depthAt(v+dy)-depthAt(v-dy))*.5;
- vec3 n=normalize(vec3(clamp(slope/(heightM*pixel.y),-3.,3.),1.));
- float occ=0.;
- vec2 dir=vec2(.866,.5);
- for(int i=0;i<8;i++){
-  float radius=.25*(float(i)+1.)/8.;
-  vec2 offset=dir*radius;
-  float delta=d-depthAt(v+offset*pixel/(heightM*pixel.y));
-  vec3 ray=vec3(offset,delta);
-  float l=length(ray);
-  occ+=max(0.,dot(n,ray)/max(.001,l)-.085)*(1.-smoothstep(.12,.325,l));
-  dir=mat2(-.737,.676,-.676,-.737)*dir;
+ float z=texture2D(zTex,v).r;
+ vec4 p=worldFromClip*vec4(v*2.-1.,z*2.-1.,1.);
+ vec3 pos=p.xyz/p.w,ray=normalize(pos-eye);
+ float jitter=noise(gl_FragCoord.xy);
+ vec3 glow=reflectLight(pos,ray,jitter);
+ if(power>.001){
+   // Integrate the visible section of the handheld beam, stopping at the
+   // first opaque surface. Mie forward scatter is strongest along the beam.
+   float stepM=min(length(pos-eye),length(torch-eye)+15.)/16.;
+   float scatter=0.;
+   for(int i=0;i<16;i++){
+     vec3 r=eye-torch+ray*(stepM*(float(i)+jitter));
+     float d=dot(r,axis);
+     float radius=max(.01,d*aperture);
+     float falloff=1.-smoothstep(.7,1.,length(r-d*axis)/radius);
+     scatter+=falloff*smoothstep(.08,.45,d)*(1.-smoothstep(7.,15.,d))/(1.+.46*d*d);
+   }
+   glow+=vec3(.8,.89,1.)*scatter*power*stepM*.024;
  }
- vec3 point=(worldFromClip*vec4(v*2.-1.,(d-nearM)*2./span-1.,1.)).xyz;
- // The walker, animated curtains and other live objects already received
- // their lighting. Apply the projected shadow only to cached receivers.
- float receiver=texture2D(cachedDepth,(v-.5)*crop+.5+shift.xy).r+shift.z;
- vec2 factors=abs(receiver-(d-nearM)/span)<.00018?lightingAt(point):vec2(1.,0.);
- gl_FragColor=vec4(max(.32,1.-occ*.405)*factors.x,factors.y,0.,1.);
+ gl_FragColor=vec4(glow,linearZ(z));
 }`
+
 const bloom=`
 void main(){
  vec3 sum=vec3(0.);
  for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2){
-  vec2 q=v+vec2(x,y)*pixel*1.6;
-  vec3 c=texture2D(imageTex,q).rgb*texture2D(aoTex,q).r;
-  float lum=dot(c,vec3(.2126,.7152,.0722));
-  sum+=c*max(lum-.85,0.)/max(lum,.001);
+   vec3 c=texture2D(sceneTex,v+vec2(x,y)*pixel).rgb;
+   float lum=dot(c,vec3(.2126,.7152,.0722));
+   sum+=min(c,vec3(6.))*smoothstep(.42,1.75,lum);
  }
- gl_FragColor=vec4(min(sum/4.,vec3(4.)),1.);
+ gl_FragColor=vec4(sum*.25,1.);
 }`
-// Only distant surfaces need a small aperture. Resolve directly at native
-// resolution rather than filtering an intermediate image of the whole floor.
-const finish=`
-
+const blur=`
+uniform vec2 stride;
 void main(){
- float distanceM=abs(depthAt(v)-focusM);
- const float focalLength=.02,bokehScale=1.65;
- float offsetM=max(0.,distanceM-7.5);
- float coc=min(4.,offsetM*sqrt(offsetM)*focalLength*bokehScale*5.)/(1080.*pixel.y);
- // Reserve disk taps for out-of-focus surfaces.
- vec2 light=texture2D(aoTex,v).rg;
- vec3 base=texture2D(imageTex,v).rgb;
- vec3 col=base*light.x+vec3(1.,.61,.29)*light.y*(.014+.24*base)+texture2D(bloomTex,v).rgb*.6;
- if(coc>.38){
-  vec3 sum=vec3(0.);
-  vec2 dir=vec2(.85,.36);
+ vec3 c=.227027*texture2D(blurTex,v).rgb;
+ c+=.316216*(texture2D(blurTex,v+1.384615*stride).rgb+texture2D(blurTex,v-1.384615*stride).rgb);
+ c+=.07027*(texture2D(blurTex,v+3.230769*stride).rgb+texture2D(blurTex,v-3.230769*stride).rgb);
+ gl_FragColor=vec4(c,1.);
+}`
 
-  for(int i=0;i<4;i++){
-   sum+=texture2D(imageTex,v+pixel*dir*coc*.79).rgb;
-   dir=vec2(-dir.y,dir.x);
-  }
-  col=mix(col,sum/4.,smoothstep(.38,1.4,coc));
+const grade=`
+void main(){
+ vec2 p=v*2.-1.;
+ float r2=dot(p,p);
+ vec2 aberration=p*pixel*.68*r2;
+ float depth=depthAt(v);
+ // Thin lens circle of confusion tapers off across the focus plane.
+ float coc=min(3.6,max(abs(1.-focusM/depth)-.115,0.)*3.2)/(900.*pixel.y);
+ vec3 centre=texture2D(sceneTex,v).rgb;
+ vec3 col=vec3(texture2D(sceneTex,v+aberration).r,centre.g,texture2D(sceneTex,v-aberration).b);
+ if(coc>.42){
+   vec2 dir=vec2(.94,.342)*coc;
+   vec3 diffuseBlur=vec3(0.);
+   for(int i=0;i<6;i++){
+     diffuseBlur+=texture2D(sceneTex,v+pixel*dir).rgb;
+     dir=mat2(.5,.866,-.866,.5)*dir;
+   }
+   col=mix(col,diffuseBlur/6.,.82*smoothstep(.42,1.5,coc));
  }
+ vec4 air=texture2D(airTex,v);
+ col+=air.rgb*(1.-smoothstep(.12,.65,abs(air.w-depth)/max(depth,.2)));
+ col+=.28*texture2D(glowTex,v).rgb;
+ float lum=dot(col,vec3(.2126,.7152,.0722));
+ col=mix(vec3(lum),col,.77);
+ col*=mix(vec3(.86,.964,1.08),vec3(1.),smoothstep(.005,.33,lum));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- vec2 p=v*2.-1.;
- gl_FragColor.rgb*=1.-.3*smoothstep(.32,1.88,dot(p,p));
- float grain=fract(52.982*fract(dot(gl_FragCoord.xy+fract(clock)*71.,vec2(.06711056,.00583715))))-.5;
- gl_FragColor.rgb+=grain*.019;
+ gl_FragColor.rgb*=1.-.45*smoothstep(.19,1.85,r2);
+ float grain=noise(gl_FragCoord.xy+fract(clock)*91.)-.5;
+ gl_FragColor.rgb+=grain*.026;
 }`
-// Cache the opaque terrain and cottage with a small overscan margin. The moving layer
-// still depth-tests against the rendered world, including the cutaway.
-class WorldPass extends RenderPass {
- constructor(scene,camera){
-  super(scene,camera)
-  this.world=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1)})
-  this.moving=movingShadow(scene)
-  this.anchor=new T.Vector3()
-  this.copy=new FullScreenQuad(new T.ShaderMaterial({vertexShader,uniforms:{
-   shift:{value:new T.Vector3()},crop:{value:new T.Vector2()},colour:{value:this.world.texture},zmap:{value:this.world.depthTexture},phase:{value:0}
-  },fragmentShader:`varying vec2 v;uniform sampler2D colour,zmap;uniform float phase;uniform vec3 shift;uniform vec2 crop;
-   void main(){
-    vec2 uv=(v-.5)*crop+.5+shift.xy;
-    vec4 base=texture2D(colour,uv);
-    if(base.a<.05){
-     uv.x+=.00092*sin(phase*1.8+v.x*19.+v.y*4.);
-     base=texture2D(colour,uv);
-    }
-    gl_FragColor=vec4(base.rgb,1.);
-    gl_FragDepth=texture2D(zmap,uv).r+shift.z;
-   }`}))
- }
- setSize(w,h){
-  const pad=Math.ceil(.102*h)
-  this.world.setSize(w+pad*2,h+pad*2)
-  this.copy.material.uniforms.crop.value.set(w/this.world.width,h/this.world.height)
-  this.last=null
- }
- render(r,write,read){
-  const cam=this.camera,mask=cam.layers.mask
-  // With a fixed orthographic basis a camera translation is an exact UV
-  // translation plus one constant offset in the linear depth buffer.
-  const {shift,crop}=this.copy.material.uniforms
-  const delta=shift.value.subVectors(cam.position,this.anchor).applyQuaternion(cam.quaternion.clone().invert())
-  const limit=cam.top*2*(1/crop.value.y-1)*.49
-  if(this.last!==this.key||Math.max(Math.abs(delta.x),Math.abs(delta.y))>limit){
-   this.anchor.copy(cam.position);delta.set(0,0,0)
-   const right=cam.right,top=cam.top
-   cam.right=right/crop.value.x;cam.left=-cam.right
-   cam.top=top/crop.value.y;cam.bottom=-cam.top
-   cam.updateProjectionMatrix()
-   cam.layers.set(0);this.clear=true
-   super.render(r,write,this.world)
-   cam.right=right;cam.left=-right;cam.top=top;cam.bottom=-top;cam.updateProjectionMatrix()
-   this.last=this.key
-  }
-  delta.x*=crop.value.x/(2*cam.right);delta.y*=crop.value.y/(2*cam.top);delta.z/=cam.far-cam.near
-  this.moving.render(r,cam)
-  r.setRenderTarget(read)
-  this.copy.render(r)
-  cam.layers.set(1);this.clear=false
-  super.render(r,write,read)
-  cam.layers.mask=mask
- }
-}
-export function lens(renderer,scene,camera){
- const composer=new EffectComposer(renderer)
- composer.readBuffer.depthTexture=new T.DepthTexture(1,1)
- const ao=new T.WebGLRenderTarget(1,1,{format:T.RGFormat,depthBuffer:false})
- const bloomRT=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
 
- const u={}
- for(const [key,value] of Object.entries({imageTex:null,depthTex:null,aoTex:ao.texture,bloomTex:bloomRT.texture,clock:0,focusM:60,span:camera.far-camera.near,nearM:camera.near,pixel:new T.Vector2(),heightM:15,aoScale:.5}))u[key]={value}
- const world=new WorldPass(scene,camera)
- const {shift,crop,zmap}=world.copy.material.uniforms
- Object.assign(u,world.moving.uniforms,{shift,crop,cachedDepth:zmap})
- scene.traverse(o=>{if(o.isLight)o.layers.enable(1)})
- composer.addPass(world)
- composer.addPass(new LensPass(u,occlusion,ao))
- composer.addPass(new LensPass(u,bloom,bloomRT))
-
- const end=new LensPass(u,finish)
- end.quad.material.toneMapped=true
- composer.addPass(end)
+export function lens(renderer,scene,cam){
+ const hdr={type:T.HalfFloatType,depthBuffer:false}
+ const world=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1)})
+ const air=new T.WebGLRenderTarget(1,1,hdr),glow=new T.WebGLRenderTarget(1,1,hdr),temp=new T.WebGLRenderTarget(1,1,hdr)
+ const uniforms={}
+ for(const [key,value] of Object.entries({
+  sceneTex:world.texture,zTex:world.depthTexture,airTex:air.texture,glowTex:glow.texture,blurTex:null,
+  pixel:new T.Vector2(),stride:new T.Vector2(),focusM:2,clock:0,wet:0,power:0,nearM:cam.near,farM:cam.far,
+  worldFromClip:new T.Matrix4(),clipFromWorld:new T.Matrix4(),eye:new T.Vector3(),
+  torch:new T.Vector3(),axis:new T.Vector3(),aperture:.3
+ }))uniforms[key]={value}
+ const u=uniforms
+ const pass=(body,toneMapped=false)=>new FullScreenQuad(new T.ShaderMaterial({
+  uniforms,vertexShader,fragmentShader:header+body,depthWrite:false,depthTest:false,toneMapped
+ }))
+ const mist=pass(atmosphere),light=pass(bloom),soften=pass(blur),finish=pass(grade,true)
+ const render=(quad,target)=>{renderer.setRenderTarget(target);quad.render(renderer)}
+ const point=new T.Vector3()
+ let lamp
  renderer.info.autoReset=false
  return {
-  invalidate(){world.last=null},
+  invalidate(){lamp=null;renderer.setRenderTarget(null)},
   resize(high){
-   const {width:w,height:h}=renderer.domElement
-   composer.setPixelRatio(1);composer.setSize(w,h)
+   const {width:w,height:h}=renderer.domElement,scale=high?2:3
+   world.setSize(w,h);air.setSize(Math.ceil(w/scale),Math.ceil(h/scale))
+   for(const target of [glow,temp])target.setSize(Math.ceil(w/4),Math.ceil(h/4))
    u.pixel.value.set(1/w,1/h)
-   const scale=u.aoScale.value=high?.2:.16
-   ao.setSize(Math.ceil(w*scale),Math.ceil(h*scale))
-   bloomRT.setSize(Math.ceil(w/6),Math.ceil(h/6))
   },
-  draw(time,focus,revision){
-   world.copy.material.uniforms.phase.value=time
-   world.key=[revision,camera.top].join('|')
-   camera.updateMatrixWorld()
-   u.clock.value=time;u.heightM.value=camera.top-camera.bottom
-   u.focusM.value=-focus.clone().applyMatrix4(camera.matrixWorldInverse).z
-   renderer.info.reset();composer.render()
+  draw(time,focus,wet){
+   renderer.info.reset()
+   renderer.setRenderTarget(world);renderer.render(scene,cam)
+   u.clipFromWorld.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+   u.worldFromClip.value.copy(u.clipFromWorld.value).invert()
+   u.eye.value.setFromMatrixPosition(cam.matrixWorld)
+   u.focusM.value=Math.max(.1,-point.copy(focus).applyMatrix4(cam.matrixWorldInverse).z)
+   u.nearM.value=cam.near;u.farM.value=cam.far
+   u.wet.value=Number(!!wet);u.clock.value=time
+   lamp??=scene.getObjectByName('Hand torch')
+   u.power.value=lamp?.visible?Math.min(1.3,lamp.intensity/65):0
+   if(u.power.value){
+    lamp.getWorldPosition(u.torch.value)
+    lamp.target.getWorldPosition(u.axis.value).sub(u.torch.value).normalize()
+    u.aperture.value=Math.tan(lamp.angle)
+   }
+   render(mist,air)
+   render(light,glow)
+   u.stride.value.set(1.5/glow.width,0);u.blurTex.value=glow.texture
+   render(soften,temp)
+   u.stride.value.set(0,1.5/glow.height);u.blurTex.value=temp.texture
+   render(soften,glow)
+   render(finish,null)
   }
  }
 }

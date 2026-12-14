@@ -42,9 +42,15 @@ export function village(scene,block,site) {
     const barn=title==='MILL  7', flat=title==='SUNDRIES'
     const h=barn?4.2:3.2
     if(barn)block(x,z,8,5.5)
-    b(x,h/2,z,8,h,5.5,color)
-    b(x,.24,z,8.13,.45,5.64,'#70695e')
-    for(let j=0;j<27;j++)b(x-3.9+.3*j,h/2,z+2.76,.025,h,.035,j%4?wood:iron)
+    if(barn)b(x,h/2,z,8,h,5.5,color)
+    else {
+      b(x+4,h/2,z,.16,h,5.5,color)
+      b(x,h,z,8,.12,5.5,iron)
+      for(let side of [-1,1])b(x+side*2.45,h/2,z+2.75,3.1,h,.16,color)
+      b(x,2.8,z+2.75,1.8,.8,.16,color)
+    }
+    if(barn)b(x,.24,z,8.13,.45,5.64,'#70695e')
+    for(let j=0;j<27;j++)if(barn||Math.abs(j-13)>3)b(x-3.9+.3*j,h/2,z+2.76,.025,h,.035,j%4?wood:iron)
     for(let j=0;j<18;j++)b(x+4.01,h/2,z-2.55+j*.3,.04,h,.025,wood)
     for(let k of [-1,1]){
       const dx=x+k*2.38
@@ -76,7 +82,7 @@ export function village(scene,block,site) {
       b(x+2.4,h+1,z-.8,.63,2.2,.68,rust)
       b(x+2.4,h+2.14,z-.8,.79,.15,.79,iron)
     }
-    b(x,1.2,z+2.84,1.45,2.4,.16,iron)
+    if(barn)b(x,1.2,z+2.84,1.45,2.4,.16,iron)
     const front=g
     if(!barn){
       const hinge=group(front)
@@ -88,7 +94,7 @@ export function village(scene,block,site) {
     b(x,1.14,z+2.94,1.22,2.25,.08,wood)
     b(x,1.66,z+3,1,.83,.06,glass)
     b(x-.43,.96,z+3,.19,.07,.14,bone)
-    b(x,.14,z+3.25,2.2,.25,.84,'#817972')
+    box(front,x,.08,z+3.25,2.2,.14,.84,'#817972')
     g=front
     if(title){
       b(x,h+.26,z+3.08,4.1,.87,.18,wood)
@@ -100,8 +106,7 @@ export function village(scene,block,site) {
     }
     for(let i=0;i<75;i++)b(x+r()*11-5.5,.064,z+3+r()*2.5,.04+r()*.3,.025,r()*.24,[wood,iron,rust,bone][i%4],r()*6)
   }
-  // Keep the original exteriors. Their front halves are replaced by
-  // furnished rooms at the threshold, with a clear central aisle.
+  // The exterior wall has a real opening into the furnished room.
   for(const building of buildings){
     const {x,z,id,name}=building,office=id==='station',bakery=id==='store'
     const outer=group(scene),inner=group(scene)
@@ -260,11 +265,11 @@ export function village(scene,block,site) {
   for(const {hinge} of doors)hinge.traverse(o=>{o.layers.set(1);o.castShadow=false})
   return (active,s,dt)=>{
    for(const {hinge,x,z} of doors){
-    const dest=Math.hypot(s.x-x,s.z-z-3)<2.65?-1.44:0
+    const dest=Math.abs(s.x-x)<1.4&&Math.hypot(s.x-x,s.z-z-3)<4.2?-1.44:0
     hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,dest,7,dt)
    }
    rooms.forEach(({building,outer,inner})=>{
-    outer.visible=active!==building;inner.visible=!outer.visible
+    outer.visible=inner.visible=true
   })
   }
 }

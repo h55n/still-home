@@ -1,14 +1,15 @@
+import './style.css'
 import {roomAt} from './valley.js'
 import {guard} from './guard.js'
-import './style.css'
-import * as T from 'three'
 import {view} from './view.js'
-import {fresh,tick,save,discover} from './sim.js'
-import {interfaceGame} from './ui.js'
-import {sound,listen,mix} from './audio.js'
+import {save,load,discover} from './sim.js'
+import {begin,newRun,advance,command,hint} from './survival.js'
+import {display} from './ui.js'
+import {sound,listen,cue,stopVoice} from './audio.js'
 import {furnishing} from './garden.js'
-let s=fresh(),playing=false,build=null,saveTimer=0,stamp='',cinema=false
-const sites=[],walls=[],keys=new Set(),decor=new T.Group()
+
+let s=begin(load()||newRun()),elapsed=0,paused=false,vx=0,vz=0
+const keys=new Set(),sites=[],walls=[]
 function block(x,z,w,d){walls.push({x,z,w,d})}
 for(let side of [-1,1]){
  block(side*6,0,.18,9)
@@ -19,118 +20,99 @@ function blocked(x,z,r=.24){
  if(s.capacity>12&&Math.hypot(x-3.37,z-5.5)<.54+r)return true
  return Math.max(Math.abs(x),Math.abs(z))>48||walls.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)
 }
-const safety=guard(document.querySelector("canvas"),()=>keys.clear())
-const game=safety.start(()=>view((id,name,x,z)=>sites.push({id,name,x,z}),block))
-game.scene.add(decor)
-safety.ready(()=>!playing||save(s))
-const indoors=()=>Math.abs(s.x)<6&&Math.abs(s.z)<4.5
+const canvas=document.querySelector('canvas'),safety=guard(canvas,()=>keys.clear())
+const game=safety.start(()=>view((id,name,x,z)=>sites.push({id,name,x,z}),block,walls))
+game.scene.userData.sites=sites
+safety.ready(()=>save(s))
+const decor=[]
+function furnish(){
+ for(const o of decor)o.removeFromParent()
+ decor.length=0
+ for(const p of s.placed){
+  const o=furnishing(p.kind);o.position.set(p.x,.16,p.z);o.rotation.y=p.rotation||0;game.scene.add(o);decor.push(o)
+ }
+}
+furnish()
+const indoors=p=>Math.abs(p.x)<6&&Math.abs(p.z)<4.5
 function nearest(){
- let min=2.16,best=null
- for(let p of sites){
-  if(roomAt(s.x,s.z)!==roomAt(p.x,p.z))continue
-  if(indoors()!==(Math.abs(p.x)<6&&Math.abs(p.z)<4.5))continue
-  const dist=Math.hypot(s.x-p.x,s.z-p.z)
-  if(p.id==="radio"&&s.day<=2&&dist<3.05&&!best)best=p
-  if(dist<min){best=p;min=dist}
+ let min=Infinity,best=null
+ for(const p of sites){
+  if(roomAt(s.x,s.z)!==roomAt(p.x,p.z)||indoors(s)!==indoors(p))continue
+  const dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)
+  if(d>(p.id==='radio'?2.7:1.85))continue
+  const face=(dx*Math.sin(s.run.yaw)+dz*Math.cos(s.run.yaw))/(d||1)
+  const cost=d-.45*face+(hint(s,p.id)?0:.35)
+  if(cost<min){best=p;min=cost}
  }
  return best
 }
-const root=document.querySelector('#ui')
-const ui=interfaceGame({state:()=>s,sites,nearest,reset(state){s=state;playing=true;saveTimer=0;keys.clear()},sound:()=>sound(s),placing:()=>!!build,cancel:()=>finish(false),place})
-function place(kind){
- if(!indoors())return ui.toast('Step inside the cottage first.')
- if(kind==='Remove'&&!s.placed.length)return ui.toast('There are no new pieces here yet.')
- const ghost=kind==='Remove'?new T.Group():furnishing(kind)
- const marker=new T.Mesh(new T.RingGeometry(.44,.5,36),new T.MeshBasicMaterial({color:0xffdd99,side:T.DoubleSide}))
- marker.rotation.x=-Math.PI/2;marker.position.y=.035;ghost.add(marker)
- build={kind,x:Math.round(s.x*2)/2,z:Math.round(s.z*2)/2,rotation:0,ghost,marker}
- game.scene.add(ghost);preview()
+const ui=display()
+function checkpoint(){
+ if(!save(s))ui.notice('Browser storage unavailable')
+ elapsed=0
 }
-function preview(){
- const {x,z,rotation,kind,marker,ghost}=build
- ghost.position.set(x,.16,z);ghost.rotation.y=rotation
- build.index=s.placed.findIndex(p=>Math.hypot(x-p.x,z-p.z)<.49)
- build.valid=kind==='Remove'?build.index>=0:build.index<0&&!blocked(x,z,.34)&&s.placed.length<48
- marker.material.color.set(build.valid?0xc6ff94:0xff6143)
-}
-function finish(ok){
- if(ok){
-  if(!build.valid)return ui.toast('Choose a clear spot, or centre the ring over a piece to remove it.')
-  let {x,z,rotation,kind,index}=build
-  if(kind==='Remove')s.placed.splice(index,1)
-  else s.placed.push({x,z,rotation,kind})
-  sound(s)
- }
- game.scene.remove(build.ghost);build=null
-}
-function axis(k){
- return [Number(k==='d'||k==='arrowright')-Number(k==='a'||k==='arrowleft'),Number(k==='s'||k==='arrowdown')-Number(k==='w'||k==='arrowup')]
+function act(id){
+ const target=nearest()
+ if(id==='trade'&&target?.id!=='radio')return
+ if(!id||!command(s,id))return
+ if(target&&(target.id===id||id==='trade'))s.run.yaw=Math.atan2(target.x-s.x,target.z-s.z)
 }
 window.addEventListener('keydown',e=>{
- let k=e.key.toLowerCase()
- if(e.altKey||e.ctrlKey)return
- if(build){
-  let [u,v]=axis(k)
-  if(k==='escape'||k==='enter')return finish(k==='enter')
-  if(k==='r')build.rotation+=Math.PI/2
-  build.x=T.MathUtils.clamp(build.x+(u+v)*.5,-5.5,5.5)
-  build.z=T.MathUtils.clamp(build.z+(v-u)*.5,-4,4)
-  preview();return
- }
- if(ui.paused()){cinema=false;root.hidden=false;keys.clear();return}
- if(k==='c'&&!e.repeat)root.hidden=cinema=!cinema
- keys.add(k)
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+ const k=e.key.toLowerCase()
+ sound(s)
+ if(k==='escape'){paused=!paused;keys.clear();checkpoint();return}
+ if(s.run.dead&&s.run.action.t>=2&&k==='enter'){stopVoice();s=newRun();paused=false;keys.clear();furnish();checkpoint();return}
+ if(paused||s.run.dead)return
+ if(k==='e')act(nearest()?.id)
+ else if(k==='r')act('trade')
+ else if(k==='q')act('use')
+ else if(k===' ')act('attack')
+ else if(k==='l')act('lamp')
+ else keys.add(k)
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 window.addEventListener('blur',()=>keys.clear())
-window.addEventListener('pagehide',()=>{if(playing&&!document.querySelector("#overlay").classList.contains("title"))save(s)})
-const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.16)
-window.addEventListener('mousemove',e=>{
- if(!build)return
- ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},game.cam)
- let p=ray.ray.intersectPlane(plane,new T.Vector3())
- if(!p)return
- build.x=T.MathUtils.clamp(Math.round(p.x*2)/2,-5.5,5.5)
- build.z=T.MathUtils.clamp(Math.round(p.z*2)/2,-4,4);preview()
+window.addEventListener('pagehide',checkpoint)
+canvas.addEventListener('pointerdown',e=>{sound(s);canvas.setPointerCapture(e.pointerId)})
+canvas.addEventListener('pointermove',e=>{
+ if(e.buttons&&!paused&&!s.run.action)s.run.yaw-=e.movementX*.005
 })
-document.querySelector('canvas').onclick=()=>{if(build)finish(true)}
-let prev=performance.now(),vx=0,vz=0
-function simulate(dt,paused){
+const down=k=>Number(keys.has(k))
+function simulate(dt){
+ const r=s.run
  vx=vz=0
- if(!paused){
-  for(let key of keys){let [u,v]=axis(key);vx+=.7071*(u+v);vz+=.7071*(v-u)}
-  const speed=(keys.has('shift')?5.6:3.4)/Math.max(1,Math.hypot(vx,vz));vx*=speed;vz*=speed
-  for(let i=0;i<4;i++){
-   if(!blocked(s.x+vx*dt/4,s.z))s.x+=vx*dt/4;else vx=0
-   if(!blocked(s.x,s.z+vz*dt/4))s.z+=vz*dt/4;else vz=0
+ if(!r.action&&!r.dead){
+  r.yaw+=dt*2.15*(down('arrowleft')-down('arrowright'))
+  const f=down('w')+down('arrowup')-down('s')-down('arrowdown'),l=down('a')-down('d')
+  const speed=(down('shift')?5.3:down('v')?1.6:3.3)/Math.max(1,Math.hypot(f,l))
+  const x=s.x,z=s.z,dx=speed*(f*Math.sin(r.yaw)+l*Math.cos(r.yaw))*dt/5,dz=speed*(f*Math.cos(r.yaw)-l*Math.sin(r.yaw))*dt/5
+  for(let i=0;i<5;i++){
+   if(!blocked(s.x+dx,s.z))s.x+=dx
+   if(!blocked(s.x,s.z+dz))s.z+=dz
   }
+  if(dt){vx=(s.x-x)/dt;vz=(s.z-z)/dt}
   discover(s)
-  tick(s,dt*24/s.settings.length)
-  if((saveTimer+=dt)>30){saveTimer=0;if(!save(s))ui.toast('Save unavailable. Check browser storage.')}
- }else keys.clear()
-}
-function draw(dt,title){
- let next=JSON.stringify(s.placed)
- if(next!==stamp){
-  decor.clear()
-  for(let p of s.placed){
-   let o=furnishing(p.kind);o.position.set(p.x,.16,p.z);o.rotation.y=p.rotation||0;decor.add(o)
-  }
-  stamp=next
  }
- decor.visible=indoors()
- game.render(s,dt,vx,vz,title)
+ const beat=r.beat,attack=r.foe.hit,prior=r.action,active=r.foe.active
+ advance(s,dt,blocked)
+ if(r.beat!==beat||r.foe.hit>attack||prior!==r.action||active!==r.foe.active){
+  cue(s,ui.notice,prior,attack,active,beat)
+  checkpoint()
+ }
+ if((elapsed+=dt)>20)checkpoint()
+}
+let prev=performance.now(),manual=false
+function step(dt){
+ if(paused)dt=0
+ if(dt)simulate(dt)
+ safety.draw(game.renderer,()=>{game.render(s,dt,vx,vz);ui.update(s,nearest(),paused)},game.invalidate)
+ listen(s,dt,Math.hypot(vx,vz),paused)
 }
 function frame(now){
  requestAnimationFrame(frame)
- const recovering=safety.down
- const dt=recovering?0:Math.min(.1,Math.max(0,(now-prev)/1000));prev=now
- const title=document.querySelector('#overlay').classList.contains('title')
- if(title)playing=false
- const paused=ui.paused()||!!build||document.hidden||recovering
- if(!safety.draw(game.renderer,()=>{draw(dt,title);ui.update()},game.invalidate))return
- simulate(dt,paused)
- try{listen(s,dt,!!(vx||vz),paused)}catch(error){console.error('Audio unavailable',error)}
+ const dt=Math.min(.1,Math.max(0,(now-prev)/1000));prev=now
+ if(!manual&&!document.hidden)step(safety.down?0:dt)
 }
 requestAnimationFrame(frame)
-if(location.hash==='#review')window.review={mix,state:()=>s,sites,walls,blocked,game,ui,nearest,place}
+if(location.hash==='#review')window.review={state:()=>s,sites,walls,blocked,game,nearest,act,step,simulate,freeze(){manual=true},reset(){ui.notice('');stopVoice();s=newRun();keys.clear();paused=false;furnish()}}

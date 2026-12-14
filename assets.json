@@ -17,7 +17,10 @@
         "src/weather.js",
         "src/hollow.js",
         "src/live.js",
-        "src/domestic.js"
+        "src/domestic.js",
+        "src/figure.js",
+        "src/camera.js",
+        "src/props.js"
       ],
       "source": "original project",
       "content": "geometry, procedural surface and vegetation textures, animation, lighting",
@@ -30,7 +33,9 @@
         "src/style.css",
         "src/sim.js",
         "src/guard.js",
-        "src/valley.js"
+        "src/valley.js",
+        "src/survival.js",
+        "src/main.js"
       ],
       "source": "original project",
       "content": "synthesis, score, interface, SVG, writing",
@@ -40,7 +45,8 @@
       "files": [
         "screenshots/*",
         "screenshots/checks/*",
-        "screenshots/light/*"
+        "screenshots/light/*",
+        "screenshots/survival/*"
       ],
       "source": "project runtime",
       "license": "project"
@@ -63,6 +69,17 @@
       "modifications": "none, embedded as a data URL",
       "license": "SIL OFL 1.1",
       "notice": "build/Plex-LICENSE.txt"
+    },
+    {
+      "files": [
+        "src/relay.mp3",
+        "src/warning.mp3",
+        "src/hold.mp3",
+        "src/broke.mp3"
+      ],
+      "source": "Original English radio script and synthetic speech rendered with eSpeak NG via espeakng-loader 0.2.4. Filtered and encoded with FFmpeg.",
+      "content": "Shortwave calls. No synthesizer binary, speech model or reference media in the game.",
+      "license": "project"
     }
   ]
 }

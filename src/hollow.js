@@ -31,10 +31,10 @@ export function hollow(scene,inside){
   split.visible=!!s.breach;fault.visible=!s.grid||s.power<=0
   bead.visible=!!s.ward
   bands.forEach((b,i)=>b.visible=i<s.reinforced)
-  const active=!!s.event,impact=s.day===s.lastEvent&&s.minute>=1320&&s.minute<1350
+  const active=!!s.event,impact=s.day===s.lastEvent&&s.minute>=1200&&s.minute<1230
   warning.visible=active||impact||s.day===1
   if(!warning.visible)return
-  const k=impact?1:active?T.MathUtils.clamp((s.minute-900)/420,0,1):0
+  const k=impact?1:active?T.MathUtils.clamp((s.minute-900)/300,0,1):0
   orbs.forEach((o,i)=>{
    const a=t*.48+i*2.4
    o.visible=i<5||k>0
