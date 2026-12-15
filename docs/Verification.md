@@ -1,3 +1,44 @@
+# Gate evidence · 15 December 2026
+
+[Browse the gallery](../screenshots/gates/index.html) or [play the release](../build/Still%20Home.html). The whole-game plan and its original perspective baseline pictures are in [the approved document](Still-Home-Plan.md).
+
+|Gate|Result|Evidence|
+|---|---|---|
+|1|Approved amendments frozen as 1.0.0|[Plan](Still-Home-Plan.md) and [tuning](../src/config/tuning.ts)|
+|2|Single-room review, revised ground, scale and light, then 420 catalog files across ten categories|[Cottage](../screenshots/gates/room/cottage.jpg) · [Grid](../screenshots/gates/room/grid.jpg) · [Files](../screenshots/gates/assets/index.json)|
+|3|Five placement passes, 15 door coordinates, 2,539 connected walkable tiles after bed footprints, all named objects within interaction reach|[World](../screenshots/gates/atlas/stage-5.jpg) · [Doors](../screenshots/gates/placement/doors.json)|
+|4|28 staged mission tests with four shots each plus expiry and alternate routes|[Stages](../screenshots/gates/missions/stages.md)|
+|5|Five start/middle/end sequences, 08:00–20:00 unprotected watch, win and loss tests, recovery and time compression|[Timing](../screenshots/gates/watch/timing.json) · [Sleep](../screenshots/gates/watch/sleep-1.jpg)|
+|6|Opening through 29 summaries, final dawn and clean restart. Isolated outcome fixtures plus a 48-hour simulated absence from day 6 to day 8|[Route](../screenshots/gates/journey/route.json) · [Return](../screenshots/gates/endings/after.jpg)|
+|7|npm run verify passed. Four-corner measurement, porch traversal, version 1 save and corrupt-primary recovery|[Audit](../screenshots/gates/verify/audit.json) · [Corner render](../screenshots/gates/verify/corners.jpg)|
+
+### Measurement
+
+The camera test projects visible vertices from a fixed idle pose at four locations in the same orthographic view. It measured 115.033 px at all four positions on a 1920 × 1080 canvas, or 10.65% of frame height. Animation and facing can change the silhouette. Zoom clamps at 1 and 1.5. The browser test dispatches the porch movement chord, then reverses it. It checks that a version 1 fixture keeps the day, minute, water, roof, seed, stored placements, plots and bag. It then corrupts the primary in an isolated profile and requires the backup screen.
+
+[Before](../screenshots/gates/native.json) and [after](../screenshots/gates/after.json) are 40 animation-frame intervals after ten warm-up frames in headless Chrome. The original render cap was 1600 × 900. An isolated copy raised only that cap to measure native 1920 × 1080. The before sample averaged 16.4 fps with p95 236.2 ms. The final sample averaged 38.2 fps with p95 33 ms. These short stationary samples do not establish sustained performance on other hardware.
+
+The route driver walks actual cells using the shared movement and interaction functions. It advances time without drawing every intermediate frame. The route has no teleport, refill, health injection or day assignment. Separate screenshots for individual missions and alternate endings use arranged fixtures. The 80 × 42 atlas combines default-zoom views of each region. The camera never zooms out beyond the contract.
+
+See [known limitations](../HANDOFF.md) for differences from the full design and untested cases.
+
+---
+
+<details>
+<summary>Previous build record · superseded</summary>
+
+# Survival pass � 14 December
+
+Ran npm run verify on the offline build using isolated Chrome profiles. Simulation tests include the old slot, a malformed new state and backup recovery, timed contact, interruption, sleep across the deadline, failure, a fatal attack, repair and recovery. The interactive site flood fill found no unreachable sites.
+
+The browser test [day.mjs](../tests/day.mjs) starts a fresh day and dispatches steering and movement input, advancing simulation without drawing every frame. It listens, trades, braces the roof, reaches the pump, defeats the pursuer, fills a can, returns by the gate, pours into the tank, drinks at the sink, eats a ration, sits and sleeps. No position, time, needs or supply edits occur in this route. The next morning was 07:00 on day two with one watch held, an intact roof, two portions of water and one ration. This checks a playable day, not a month-long endurance run.
+
+The separate [render test](../tests/render.mjs) stages positions, time and encounters for consistent live 1280 � 720 captures. It drives actions, checks consequences and reloads an in-progress sleep. Five isolated precipitation frames at each of four interior centres and beneath the pump roof yielded zero lit samples in the downward test frusta. The exposed road yielded 47. This samples the actual GPU material and does not cover every angle or glass trail.
+
+The recorded porch traversal used W and S and reached Z 10.14 before returning to 1.32 in 154 movement frames. Inspected the recorded route and [push](../screenshots/survival/push.jpg), [orbit](../screenshots/survival/orbit.jpg), [chase](../screenshots/survival/chase.jpg), [sleep](../screenshots/survival/sleep.jpg), [run](../screenshots/survival/run.jpg), [hit](../screenshots/survival/hit.jpg), [delivery](../screenshots/survival/delivery.jpg) and [repair](../screenshots/survival/repair.jpg). No sustained performance comparison was run for the new camera.
+
+## Historical measurements for retired builds
+
 # Graphics and light - batch one
 
 ## Baseline before edits
@@ -77,3 +118,5 @@ In the revised build tests/perf.mjs ran in Chrome on Intel UHD Graphics D3D11, H
 The renderer caches the stationary world, uses linear-depth reprojection during small translations and recomputes live subjects every frame. SSAO runs at one quarter of each viewport dimension in High and one fifth in Low. The final focus calculation samples original-resolution sharp pixels and a mip pyramid for defocused disk taps. No change was made to the gameplay clock, controls, interactions, collision bounds, camera angle or save schema.
 
 The revised npm run verify completed successfully. All 20 sites remained reachable, the font loaded, the placed chair survived saving and reloading, and the shelter event triggered. The nine scenario captures were inspected. Gameplay code, save schema, control mapping and HUD placement are unchanged. The pulled-out chair is a visual offset only. The original collision footprint stays in place.
+
+</details>

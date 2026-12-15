@@ -1,3 +1,20 @@
+# Runtime · 1.0.0
+
+Grid coordinates identify cells. Rendered centres add half a tile on both axes. The fixed camera and shared yaw transform live in src/render/isoCamera.ts. src/grid.js holds the collision map, turning, load and placement checks. The stool moved to G(3,6) to expose the exchange aisle. Interact with the foot of either bed on local row 4. Region doors are recorded in screenshots/gates/placement/doors.json.
+
+src/sim.js owns hourly changes and legacy saves. The clock resolves every crossed hour. Neither graphics randomness nor a closed browser advances the saved seed. src/survival.js resolves timed actions and the watcher. src/household.js handles food, hauling, extra actions and treatment. src/missions.js consumes the content in src/stories.js and the tuning data. src/days.js handles the daily transitions and endings. View code receives state without owning story choices.
+
+Keep the existing still-home.v1 storage key for both schemas and validate the previous slot before overwriting it. Old coordinates are retained in legacy and mapped relative to the cottage, with a nearest open tile fallback. The new format is forward migration only. The earlier build cannot resume a version 2 save.
+
+---
+
+<details>
+<summary>Earlier simulation · superseded</summary>
+
+# Current survival build
+
+See [The first watch](Survival.md) for the current controls, simulation changes and rendering pipeline. The systems below document the earlier management build and its saved fields.
+
 # Design and architecture • 0.1
 
 ## A season at Wren cottage
@@ -27,3 +44,5 @@ The scene cache still stores the stationary world. A separate depth camera proje
 domestic.js drives the cottage hinge, curtains, runnels, range, steam and dial. The heater controls the new range fire. Outdoor rain gain goes to zero inside any accessible room. Roof and glass channels take over. The snow low-pass applies to environmental and effects audio, leaving interface and music independent.
 
 Static lighting uses nine shadow slots. The three strongest local slots near the walker also light the dynamic layer. The actor keeps its standard material, while curtains and other matte moving surfaces use diffuse shading. The contact pass compares stationary depth with current depth so the moving character does not receive its own projected shadow. A second channel stores the dynamic pack-light contribution. The full-size resolve combines this with the scene and bloom.
+
+</details>

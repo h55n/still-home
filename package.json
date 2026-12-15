@@ -5,9 +5,9 @@
   "private": true,
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tests/sim.mjs",
+    "test": "node tests/sim.mjs && node tests/grid.mjs && node tests/watch.mjs",
     "verify": "npm run build && npm test && node tests/render.mjs && node tests/day.mjs",
-    "record": "node tools/record.mjs"
+    "record": "node tests/day.mjs"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "5.2.8",

@@ -300,6 +300,7 @@ function animateHuman(rig,name){
 export function actor(name='player'){
   const root=new T.Group()
   root.name=name
+  if(name==='player')root.scale.set(tuning.coatWidthFactor,1,tuning.coatWidthFactor)
   const animate=name==='pip'?pip(root):animateHuman(wardrobe(root,name),name)
   finish(root)
   root.userData.pose=(clip='idle',seconds=0,progress,carry='')=>{

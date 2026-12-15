@@ -10,16 +10,19 @@ import {load,save} from './sim.js'
 import {tuning as t} from './config/tuning.ts'
 import './style.css'
 const update=hud(),game=view(),keys=new Set(),canvas=game.renderer.domElement
-let voice
+let pending,voice
 const priorSave=load(),present=overlays(action)
 let s=restore(priorSave),manual=false,last=performance.now(),elapsed=0
 s.screen=priorSave?(s.outcome?'ending':s.run.dead?'death':s.recovered?'recovered':'back'):'opening'
 const zoom=step=>game.rig.setZoom(game.rig.zoom()+step*t.projection.zoomStep)
-function travel(){
+function travel(buffer=false){
  if(s.screen)return
  const held=(a,b)=>Number(keys.has(a)||keys.has(b))
  const dx=held('d','arrowright')-held('a','arrowleft'),dz=held('w','arrowup')-held('s','arrowdown')
- if(dx||dz)move(s,dx,dz,keys.has('shift'))
+ if(buffer){if(dx||dz)pending=[dx,dz,keys.has('shift'),performance.now()+t.movement.inputBufferSeconds*1000];return}
+ if(pending&&performance.now()>pending[3])pending=null
+ if(pending&&!s.walk){move(s,...pending);pending=null}
+ else if(dx||dz)move(s,dx,dz,keys.has('shift'))
 }
 function action(k,c=facing(s)){
  if(s.screen){
@@ -29,7 +32,7 @@ function action(k,c=facing(s)){
     s=restore();s.screen='opening'
    }
   }else if(k==='enter'||k==='escape'&&s.screen!=='opening'){
-   if(s.screen==='opening'){s.opening=0;save(s)}
+   if(s.screen==='opening')s.opening=0
    s.screen=null;save(s)
   }
   return
@@ -65,7 +68,7 @@ function action(k,c=facing(s)){
    if((s.wood||0)>=wood&&s.bag.parts>=metal){
     s.wood=(s.wood||0)-wood;s.bag.parts-=metal
     s.task={id:'build',clip:'place',t:0,duration:1.5,piece:{...s.preview,x:p.x,z:p.z,hp}};s.preview=null;save(s)
-   }
+   }else{s.message='Not enough wood or fittings';s.messageTime=2}
   }
  }
 }
@@ -73,10 +76,10 @@ window.onkeydown=e=>{
  const k=e.key.toLowerCase()
  if(['tab',' ','arrowup','arrowdown'].includes(k))e.preventDefault()
  if(e.repeat)return
- sound(s);keys.add(k);action(k);travel()
+ sound(s);keys.add(k);action(k);travel(true)
 }
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
-window.onblur=()=>keys.clear()
+window.onblur=()=>{keys.clear();pending=null}
 canvas.onwheel=e=>!s.screen&&zoom(-Math.sign(e.deltaY))
 canvas.onclick=e=>{
  sound(s)
@@ -89,7 +92,7 @@ function simulate(dt){
   return
  }
  const day=s.day,minute=s.minute
- walk(s,dt);travel()
+ travel();walk(s,dt)
  const prior=s.work,task=s.task,a=s.run.action,beat=s.run.beat,hit=s.run.foe.hit,active=s.run.foe.active
  life(s,dt)
  if(!manual)cue(s,line=>{s.message=line;s.messageTime=3},a,hit,active,beat)

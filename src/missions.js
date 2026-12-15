@@ -33,6 +33,7 @@ export function deadlines(s){
  for(const m of jobs){
   if(s.progress[m.id]===3||s.progress[m.id]===-1)continue
   if(s.day>m.days[1]||s.day===m.days[1]&&s.minute>=1200&&m.id!=='M28'){
+   if(s.cart===m.id)s.cartHome=true
    if(s.progress[m.id]){note(s,m,m.failure);if(['M08','M25'].includes(m.id))s.missed??=m.id==='M08'?'Ira':'Nell'}
    s.progress[m.id]=-1
   }
@@ -74,7 +75,7 @@ export function processJob(s,dt){
  const n=(s.progress[w.id]||0)+1,r=s.run
  s.progress[w.id]=n
  if(n===1){
-  if(t.story.exclusive.includes(w.id))s.cart=w.id
+  if(t.story.exclusive.includes(w.id)){s.cart=w.id;s.cartHome=false}
   switch(w.id){
    case 'M01':s.radio=true;r.broadcast++;break
    case 'M02':r.carry='water';r.canister=r.fetched=true;s.energy=Math.max(0,s.energy-6);break
@@ -89,6 +90,7 @@ export function processJob(s,dt){
  }
  if(n===2&&w.id==='M27')s.socket=w.alternate?'pass':'local'
  if(n===2&&w.id==='M07')s.lights=true
+ if(n===3&&s.cart===w.id)s.cartHome=true
  if(n===3)switch(w.id){
   case 'M02':if(!r.canister){s.progress.M02=-1;note(s,m,m.failure);return}
    s.water=Math.min(s.capacity,s.water+3);r.carry='';r.canister=false;r.delivered=true;break

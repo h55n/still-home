@@ -6,7 +6,7 @@ try{
 const dir='screenshots/gates/'+process.argv[2]+'/'
 fs.mkdirSync(dir,{recursive:true})
 const page=await b.newPage({viewport:{width:1280,height:720}})
-page.on('pageerror',e=>console.error(e.stack))
+const errors=[];page.on('pageerror',e=>{errors.push(e);console.error(e.stack)})
 page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
 await page.goto(pathToFileURL('build/Still Home.html').href+'#review')
 await page.waitForFunction(()=>!!window.review,null,{timeout:12000})
@@ -21,13 +21,14 @@ const shot=async(name,fn,arg)=>{
  await page.screenshot({path:dir+name+'.jpg',quality:91,timeout:20000})
 }
 if(process.argv[2]==='room'){
+ await page.evaluate(()=>{review.reset();window.s=review.state();s.stage=1})
  await shot('cottage')
  await shot('grid',()=>{g.grid.visible=true})
  await shot('detail',()=>{g.grid.visible=false;g.rig.setZoom(1.5)})
 }
 if(process.argv[2]==='placement'){
  for(let i=1;i<=5;i++){
-  await shot('stage-'+i,stage=>{s.stage=stage;s.walk=null;s.x=[0,22,59,38,21,24][stage];s.z=[0,21,21,37,23,19][stage];g.grid.visible=false;g.rig.setZoom(1)},i)
+  await shot('stage-'+i,stage=>{s.screen=null;s.stage=stage;s.walk=null;s.x=[0,22,59,38,21,24][stage];s.z=[0,21,21,37,23,19][stage];g.grid.visible=false;g.rig.setZoom(1)},i)
   await shot('stage-'+i+'-grid',()=>g.grid.visible=true)
   await shot('stage-'+i+'-detail',()=>{g.grid.visible=false;g.rig.setZoom(1.5)})
  }
@@ -144,4 +145,29 @@ if(process.argv[2]==='endings'){
  console.log(await page.evaluate(()=>[s.screen,s.day,s.minute,s.health,s.lost,s.visitor]))
 }
 
+if(errors.length)throw errors[0]
+if(process.argv[2]==='atlas'){
+ for(let stage=1;stage<=5;stage++){
+  const ids=stage===1?'G':stage===2?'FGHI':'ABCDEFGHIJKLMNO'
+  const result=await page.evaluate(({stage,ids})=>{
+   review.reset();window.s=review.state();s.stage=stage
+   const sheets=[0,1].map(()=>{const a=document.createElement('canvas');a.width=640*Math.min(ids.length,5);a.height=360*Math.ceil(ids.length/5);return a})
+   for(const [index,id] of [...ids].entries()){
+    const at=id.charCodeAt(0)-65
+    s.x=at%5*16+7;s.z=Math.floor(at/5)*14+6
+    for(let j=0;j<2;j++){
+     g.grid.visible=!!j;review.step(0)
+     const ctx=sheets[j].getContext('2d')
+     const x=index%5*640,y=Math.floor(index/5)*360
+     ctx.drawImage(g.renderer.domElement,x,y,640,360)
+     ctx.fillStyle='#20231eda';ctx.fillRect(x,y,170,24)
+     ctx.fillStyle='#fff2d1';ctx.font='14px sans-serif'
+     ctx.fillText(id+' · door '+(at%5*16+6)+','+(Math.floor(at/5)*14+8),x+12,y+17)
+    }
+   }
+   return sheets.map(a=>a.toDataURL('image/jpeg',.89).split(',')[1])
+  },{stage,ids})
+  result.forEach((url,j)=>fs.writeFileSync(dir+'stage-'+stage+(j?'-grid':'')+'.jpg',Buffer.from(url,'base64')))
+ }
+}
 }finally{await b.close()}

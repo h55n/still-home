@@ -24,7 +24,7 @@ cells.get('19,20').name='stool'
 export const cell=(x,z)=>cells.get(key(x,z))
 export function blocked(s,x,z){
  const c=cell(x,z)
- return !c||c.solid||t.regions[c.id].stage>s.stage||'#vwtsf'.includes(c.tile)||!!(c.name&&!['notice','letter','lamp','clock','seed bed'].includes(c.name))||s.builds.some(b=>b.x===x&&b.z===z)
+ return !c||c.solid||t.regions[c.id].stage>s.stage||'#vwtsf'.includes(c.tile)||!!(c.name&&!['notice','letter','lamp','clock','seed bed'].includes(c.name))||s.builds.some(b=>b.hp>0&&b.x===x&&b.z===z)
 }
 export function restore(previous){
  const s=previous?begin(previous):newRun()
@@ -39,7 +39,7 @@ export function restore(previous){
    s.x=c.x;s.z=c.z
   }
  }
- s.version=2
+ s.version=2;s.drops??=[]
  s.stamina??=100;s.wet??=0;s.fuel??=0;s.dayRate=t.dayRates.findLast(([day])=>day<=s.day)[1]
  s.progress??={};s.wood??=0;s.bandages??=1;s.stage=5;s.walk=null;s.preview=null
  return s
@@ -48,27 +48,41 @@ export function aim(s,x,z){
  s.face=[Math.sign(x-s.x),Math.sign(z-s.z)];s.run.yaw=Math.atan2(...s.face)
 }
 export function facing(s){return cell(s.x+s.face[0],s.z+s.face[1])}
+export function loadRatio(s){
+ const pack=Object.values(s.bag).reduce((a,b)=>a+b,0)
+ const weight=(s.run.canister?6:s.run.carry?1:0)+s.wood*4+pack
+ return weight/((s.satchel?42:28)*(s.wound==='arm'?.5:1))
+}
 export function move(s,dx,dz,run){
  if(s.task||s.work||s.walk||s.run.action||s.run.dead)return
  const [u,v]=direction(dx,dz),x=s.x+u,z=s.z+v
+ const turn=s.face[0]!==u||s.face[1]!==v?t.movement.turnSeconds:0
  aim(s,x,z)
  if(blocked(s,x,z)||u&&v&&(blocked(s,x,s.z)||blocked(s,s.x,z)))return
- if(s.wound==='leg'||s.ill)run=false
- const weight=(s.run.canister?6:s.run.carry?1:0)+s.wood*4+2*s.bag.parts
- const ratio=weight/((s.satchel?42:28)*(s.wound==='arm'?.5:1))
+ if(s.wound==='leg'||s.ill||s.cart&&!s.cartHome)run=false
+ const ratio=loadRatio(s)
  const speed=(run?t.movement.runTilesPerSec:t.movement.walkTilesPerSec)*(ratio>.75?.6:ratio>.5?.8:1)*(s.wet>=75?.9:1)*(s.wound==='leg'?.75:1)
- s.walk={x,z,u,v,run,t:0,duration:Math.hypot(u,v)/speed}
+ s.walk={x,z,u,v,run,t:0,turn,duration:turn+Math.hypot(u,v)/speed}
 }
 export function walk(s,dt){
  const w=s.walk
  if(!w)return
  w.t+=dt
- if(w.t>=w.duration){s.x=w.x;s.z=w.z;s.walk=null}
+ if(w.t>=w.duration){s.distance=(s.distance||0)+Math.hypot(w.u,w.v);s.x=w.x;s.z=w.z;s.walk=null}
 }
 export function placement(s){
  const c=facing(s),kind=s.preview.kind
  if(!c)return {}
- const supporting=kind==='board'?'#v'.includes(c.tile):kind==='fence'?c.tile==='g':c.tile==='_'
- const clear=kind==='board'?!s.builds.some(b=>b.x===c.x&&b.z===c.z):!blocked(s,c.x,c.z)&&c.tile!=='d'
- return {...c,supporting,clear}
+ const supporting=kind==='brace'?c.tile==='#':kind==='board'?'#v'.includes(c.tile):kind==='fence'?c.tile==='g':c.tile==='_'
+ const clear=['board','brace'].includes(kind)?!s.builds.some(b=>b.x===c.x&&b.z===c.z):!blocked(s,c.x,c.z)&&c.tile!=='d'
+ if(!supporting||!clear||kind==='board'||kind==='brace')return {...c,supporting,clear}
+ const reached=new Set(),queue=[[s.x,s.z]]
+ for(const [x,z] of queue){
+  if(cell(x,z)?.tile==='=')return {...c,supporting,clear}
+  for(const [a,b] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
+   const k=key(a,b)
+   if(!reached.has(k)&&!blocked(s,a,b)&&cell(a,b)!==c){reached.add(k);queue.push([a,b])}
+  }
+ }
+ return {...c,supporting,clear:false}
 }

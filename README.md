@@ -1,41 +1,68 @@
-# STILL HOME • Alder Vale
+# STILL HOME · Alder Vale
 
-**Graphics test candidate.** The no-regression gate is still open. On the Intel UHD test system at 1080p, stationary frames averaged 18.92 ms compared with 18.48 ms before. Walking averaged 21.09 ms compared with 20.24 ms before. See [measurements](docs/Verification.md). The prior Still-Home-30-Days.zip remains the reference release.
+Open [Still Home](build/Still%20Home.html) in a WebGL 2 desktop browser. Use a single window in the same profile and at the same file location to keep local saves. All runtime data is inline. No server or account is needed.
 
-The world ended. Life didn’t.
+**Enter** opens the cottage. The shortwave is immediately to your left. Finish each interaction before pressing **E** for its next stage. Watch the object and the hint above it. Clicking an adjacent floor cell also faces it and acts. Stand beside the object, including diagonally.
 
-**Thirty-day desktop slice.** Extract the archive, then double-click **build/Still Home.html** in Chrome on Windows with WebGL 2 enabled. No server, login, installer or network needed. Wait for the cottage to appear, then choose New game.
-
-## Your first evening
-
-Press E by the shortwave radio at 18:20. Vale Oil reports lights near the pumps. The first night is quiet. Use the range for supper and sleep in the bedroom. On day two the radio can wake you for a 15:00 bulletin. Look down the road at dusk. F indoors opens the house charm. If the cottage takes damage at 22:00, look for a split and visit the restoration bench.
-
-A+S leads through the porch. Explore the yellow house west of home and follow the road to Vale Oil and the baker's cottage. Enter through the front doors. Search the baker's kitchen for a recipe. Rain waters the beds and fills the tank. The garden supports carrot, tomato and kale. The map records discoveries and the journal remembers changes to the house.
-
-A day defaults to 45 active minutes. On Standard, a full hydration bar covers about two active days. The tank is a separate shared supply. Settings include resource pressure, day length, visit frequency, interface size and contrast. The final broadcast is on day 30. You can keep tending the house afterward.
-
-| Input | Action |
+|Control|Action|
 |---|---|
-| WASD or arrows, Shift | Walk relative to screen, run |
-| Wheel, C | Zoom, hide or restore interface |
-| E | Interact with the closest named object |
-| I, H, F | Pack, household, shelter |
-| M, J | Select a waypoint, read or add a journal line |
-| B | Place or remove a decoration inside |
-| Mouse or arrows, R, Enter or click | Position on half-metre grid, rotate, confirm |
-| Esc | Cancel, go back, pause, save, load, settings, leave |
+|WASD or arrows, Shift|Move in screen directions, hold Shift to run. Two keys give the diagonal directions. S+A goes through the porch from the opening tile.|
+|Wheel or + and −|Zoom between 1× and 1.5×|
+|E|Use the facing object, accept a job or advance its stage|
+|Q|Handle a load, put down on empty ground, pick back up, store at the cabinet or use the regular fixture action|
+|Tab|Cycle choices at a cart, radio socket, key hook, stove or building preview|
+|B, Tab, R, Enter, Escape|Preview, select, turn, place, cancel|
+|Space, F, V, T|Strike, block, shove or throw along the selected grid direction|
+|L|Switch the lamp or choose its hook by a lamp|
+|H, J, K|Household record, journal, save|
+|Escape, Enter|Pause or acknowledge a screen|
 
-Time pauses in panels. Actions can advance the clock. Press Esc and save before leaving. A single local slot autosaves every 30 active seconds, with a previous valid copy for recovery. Use the same browser profile and the same file path. Moving the file, private browsing or clearing site data can hide or erase saves. Do not open the same save in multiple windows.
+### The first night
 
-## Development
-Use Node 24 with npm on Windows. Run `./setup.ps1` in PowerShell, or `npm ci --ignore-scripts` then `npm run build`. npm installs the platform esbuild binary through its optional dependency. `npm test` runs deterministic simulation checks. `npm run verify` builds, tests and captures the runtime in installed Chrome. `./package.ps1` builds the release ZIP. For a real-time traversal check run `npm run record` after a build. Run `node tools/capture.mjs` with FFmpeg installed to export a silent, fixed-step 24 fps gameplay clip. Verification uses a temporary browser profile.
+1. Listen at the shortwave, then leave a ration at the exchange tray beside it. Take the fitting to the workbench under the beds before 20:00. The workshop at Vale Oil has another fitting each dawn.
+2. Follow the road toward screen upper right past Flour Row to Vale Oil. The pump is outside to the right. Face the watcher and let each recovery finish. Bring the full can to the cistern beside the cottage fence. The sink fills individual bottles. Q at the sink with a filled bottle drinks it.
+3. Search shelves for produce. Use the stove with water and food, then eat at the table. Q at a fixture accesses its regular use when a story action is also available. Workbench Q treats an injury with a dressing or plank. E on a tree gathers wood.
+4. Use the sofa to watch time pass to 19:00 and again to 21:00. Sleep in the larger bed after 18:00. The watch resolves even if you sleep through it. Full days take 120 minutes through day 14, 45 through day 22 and 20 thereafter. The clock shows the current multiplier.
+5. After the last watch the outcome depends on guests, evidence, the call and the key. Enter after the final image starts again.
 
-See docs/Direction.md for the viewing log and engine decision, docs/Systems.md for game design and architecture, docs/Verification.md for QA, HANDOFF.md for known issues and ROADMAP.md for priorities.
+### Development
 
-## Runtime evidence
-After building, run `node tests/month.mjs` for the accelerated playthrough and `node tests/failure.mjs` for controlled graphics, needs and menu scenarios. See [captured checks](screenshots/checks/index.html), [matching views](screenshots/light/comparison.jpg) and [test notes](docs/Verification.md). The older comparison.jpg documents the previous lighting pass. Distribution archive is Still-Home-Light.zip.
+Use Node 24 and Chrome. Run `npm ci`, then `npm run verify` to rebuild and test. `npm run record` repeats the accelerated browser journey. Run `./package.ps1` for a source and evidence archive. See [proofs](screenshots/gates/index.html), [handoff](HANDOFF.md), [plan](docs/Still-Home-Plan.md) and [verification](docs/Verification.md).
 
-## Graphics and sound pass
-At night the pack lamp comes on outdoors. The porch door swings as you approach. Heat the house from the porch cabinet to see the range glow and steam above the kettle. Tune the radio to light its dial. The four sound controls can all be turned down to zero. The wheel changes the view scale without rotating the camera.
+---
 
-See [lighting evidence](screenshots/light/index.html) and [verification](docs/Verification.md). Run `node tests/light.mjs` after building to capture deterministic weather, zoom, sound and precipitation checks. Run `node tests/perf.mjs --repeat` for three 1080p samples. The optional --before flag on these scripts expects the earlier playable at .qa/baseline/build/Still Home.html. Use --sustained to warm up for 120 frames and measure 900 frames each at rest and walking.
+<details>
+<summary>Previous watch controls · superseded</summary>
+
+# STILL HOME · The first watch
+
+Open [Still Home](build/Still%20Home.html) in desktop Chrome with WebGL 2. The game is self-contained. It resumes the last local save at the same file path in the same profile. Use one window. New players start at 07:00 facing the porch.
+
+## Play
+
+| Control | Action |
+|---|---|
+| W A S D | Run forward, strafe or back up |
+| Left and right arrows, or drag the view | Turn |
+| Hold V or Shift while moving | Walk or sprint |
+| E | Use the closest object |
+| R beside the shortwave | Exchange a ration for a fitting |
+| Q | Drink, eat or stow a fitting |
+| L | Toggle the hand torch |
+| Space | Strike when the Hollow closes in |
+| Esc | Pause and save, or return |
+| Enter after death | Start a new watch |
+
+Read the three needles above the radio. Red is low. Listen with E. The porch opens as you approach. Follow the roadside sign to the fluorescent canopy. The blue can is at the filter on the near side. The Hollow can interrupt you. Sprint away or time a strike. Bring the can to the cistern just outside the cottage. Q on a full can drinks from it and uses up the delivery. Fill an individual bottle at the kitchen sink after delivering the can.
+
+Take a ration at the pantry. Eat it or use the range with water. The station office has a spare fitting if you would rather keep your food. The baker and yellow house have provisions. Use E at a garden plot for seasonal planting, tending or harvest.
+
+The red light on the workbench by the bedroom marks a loose brace. Fit a part before 20:00. Sitting on the sofa passes time to 19:00, then to 21:00. Sleep at the bed from 18:00. The overnight watch resolves even in your sleep. A failed defence breaks the roof, costs health and spills water. The damage lasts until repair. At zero health the watch ends.
+
+## Local development
+
+Install dependencies with npm ci using Node 24. Run npm run verify to build, test the simulation, capture gameplay scenarios, check rain and play an accelerated day with the actual controls. Run npm run record for a real-time porch traversal. Run ./package.ps1 to make Still-Home-Survival.zip. Generated HTML and ZIPs are ignored by Git.
+
+[Game systems](docs/Systems.md) · [Verification](docs/Verification.md) · [Limitations](HANDOFF.md) · [Art direction](docs/Direction.md)
+
+</details>

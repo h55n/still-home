@@ -128,7 +128,7 @@ function watch(s) {
   }else{
     r.failed=s.breach=true
     if(s.world){
-      const hit=s.builds.find(b=>b.hp>0)
+      const hit=['board','gate','brace'].map(kind=>s.builds.find(b=>b.hp>0&&b.kind===kind)).find(Boolean)
       if(hit)hit.hp--
       s.damage=hit?.kind||'window board';s.shards=true
     }
@@ -414,6 +414,14 @@ function decode(raw) {
     const s=JSON.parse(raw)
     if(!s || ![1,2].includes(s.version) || !validItem(s.day) || !s.day || !Number.isFinite(s.minute) || s.minute<0 || s.minute>=1440)return null
     if(s.version===2&&(!s.world||!s.progress||!Array.isArray(s.builds)||!Array.isArray(s.face)||!s.run||!Number.isFinite(s.stamina)))return null
+    if(s.world){
+      if(s.world!==2||!s.face.every(v=>[-1,0,1].includes(v))||s.face.length!==2)return null
+      if(s.builds.some(p=>!p||!Object.hasOwn(tuning.pieces,p.kind)||![p.x,p.z,p.rotation,p.hp].every(Number.isFinite)))return null
+      if(s.drops&&(!Array.isArray(s.drops)||s.drops.some(d=>!d||!['food','water','wood','part'].includes(d.item))))return null
+      if(s.work&&!tuning.missions.some(m=>m.id===s.work.id))return null
+      if(s.task&&(!Number.isFinite(s.task.duration)||!Number.isFinite(s.task.t)))return null
+      if(Object.values(s.progress).some(n=>![-1,0,1,2,3].includes(n)))return null
+    }
     const baseline=fresh()
     // Preserve existing saves from before the thirty-day slice.
     if(!Object.hasOwn(s,'seen')){

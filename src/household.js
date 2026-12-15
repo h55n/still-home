@@ -1,7 +1,7 @@
 import {tuning as t} from './config/tuning.ts'
 import {command,hint,advance} from './survival.js'
 import {tick} from './sim.js'
-import {blocked,facing,key,cell,placement} from './grid.js'
+import {loadRatio,blocked,facing,key,cell,placement} from './grid.js'
 import {message} from './missions.js'
 
 const fixtures={shortwave:'radio','exchange tray':'trade',workbench:'bench',bed:'bed',sofa:'sofa',pantry:'pantry',sink:'sink',cistern:'tank','water pump':'pump','parts crate':'station','bread tin':'store','linen chest':'neighbor','porch lamp':'power',cabinet:'power',chair:'use',table:'use',stool:'use'}
@@ -14,9 +14,11 @@ export function caption(s,c){
  if(s.run.action||s.task||s.work||s.walk)return ''
  if(s.preview){
   const p=placement(s)
-  return s.preview.kind+' · '+(!p.supporting?'wrong surface':!p.clear?'occupied':'Enter to place')+' · Tab to change'
+  return s.preview.kind+' · '+t.pieces[s.preview.kind][0]+' wood, '+t.pieces[s.preview.kind][1]+' fittings · '+(!p.supporting?'wrong surface':!p.clear?'occupied':'Enter to place')+' · Tab to change'
  }
  if(!c)return ''
+ if(s.drops.some(d=>d.x===c.x&&d.z===c.z))return 'Q · Pick up'
+ if(s.run.carry&&!c.name&&!blocked(s,c.x,c.z))return 'Q · Set down'
  if(c.name==='stove')return 'E · Cook '+recipe(s)+' / Tab · Recipe'
  if(c.name==='cabinet')return 'E · Circuit / Q · Store or retrieve'
  if(c.name==='notice'||c.name==='letter')return 'E · Read'
@@ -28,7 +30,7 @@ function task(s,id,clip,duration,extra={}){
 }
 function combat(s,verb){
  const [start,active,end,cost,range,damage]=t.fight.verbs[verb]
- if(s.stamina<cost||s.run.canister||s.wound==='arm'&&verb==='throw'||s.wound==='torso'&&verb==='shove')return message(s,'Free your hands or rest')
+ if(loadRatio(s)>1||s.stamina<cost||s.run.canister||s.wound==='arm'&&verb==='throw'||s.wound==='torso'&&verb==='shove')return message(s,'Free your hands or rest')
  s.stamina-=cost;s.rest=0
  if(verb==='swing')command(s,'attack')
  else task(s,verb,verb,start+active+end,{start,range,damage})
@@ -43,6 +45,9 @@ export function interact(s,k,c=facing(s)){
  if(k!=='e'&&k!=='q')return
  if(!c)return
  if(k==='q'){
+  const loose=s.drops.findIndex(d=>d.x===c.x&&d.z===c.z)
+  if(loose>=0&&!r.carry)return task(s,'recover','take',1.3,{loose})
+  if(r.carry&&!c.name&&!blocked(s,c.x,c.z)&&loose<0)return task(s,'drop','place',1.5,{x:c.x,z:c.z})
   if(c.name==='cabinet')return task(s,'storage','place',1.5)
   if(s.wound&&!s.treated&&c.name==='workbench'){
    if(s.wound==='leg'?!s.wood:!s.bandages)return message(s,s.wound==='leg'?'Find a plank':'Find a bandage')
@@ -74,9 +79,21 @@ export function interact(s,k,c=facing(s)){
 function finish(s,a){
  const r=s.run
  switch(a.id){
-  case 'build':s.builds.push(a.piece);break
-  case 'wood':s.wood++;break
-  case 'search':s.searched[a.site]=s.day;s.bag.veg++;s.bandages++;break
+  case 'drop':
+   s.drops.push({x:a.x,z:a.z,item:r.carry,canister:r.canister})
+   r.carry='';r.canister=false;break
+  case 'recover':{
+   const d=s.drops.splice(a.loose,1)[0]
+   if(d.item==='wood')s.wood++
+   else {r.carry=d.item;r.canister=!!d.canister}
+   break
+  }
+  case 'build':
+   s.builds.push(a.piece)
+   if(a.piece.kind==='brace'){s.roof=Math.min(100,s.roof+40);r.fixed=s.ward=true;s.breach=false}
+   break
+  case 'wood':s.wood++;if(loadRatio(s)>1){s.wood--;s.drops.push({x:s.x,z:s.z,item:'wood'});message(s,'Too heavy · plank dropped')}break
+  case 'search':s.searched[a.site]=s.day;s.bag.veg++;if(s.bandages<2)s.bandages++;break
   case 'storage':
    if(r.carry==='food'){s.storage.veg++;r.carry=''}
    else if(!r.carry&&s.storage.veg){s.storage.veg--;r.carry='food'}

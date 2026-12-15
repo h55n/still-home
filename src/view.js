@@ -63,6 +63,25 @@ export function view(){
  const cups=[0,1,2].map(i=>{const mug=furnish('cup');mug.position.set(21.2+i*.28,.83,19.75);scene.add(mug);return mug})
  const lineKey=furnish('cottage key');scene.add(lineKey)
  const linen=furnish('blanket');linen.position.set(20,.14,23);scene.add(linen)
+ const hand=player.getObjectsByProperty('name','grip').at(-1)
+ const gear=Object.fromEntries(['hammer','spade','pot brush','poker','hand torch'].map(name=>{
+   const o=furnish(name);hand.add(o);o.scale.setScalar(.82);o.rotation.x=.72;return [name,o]
+ }))
+ const latch=block(scene,0xcedee4,22.22,.42,24.48,.28,.14,.15)
+ const glints=[]
+ for(let i=0;i<4;i++){
+  const o=block(scene,0xececd7,20+i*1.4,.85,26.6,.11,.11,.11)
+  o.material=new T.MeshBasicMaterial({color:0xfffadd})
+  glints.push(o)
+ }
+ const needle=block(scene,0xffc360,21.54,1.02,21.85,.045,.16,.055)
+ const can=furnish('bucket'),cupsGauge=new T.Group()
+ can.position.set(25.96,.02,23.36)
+ for(let i=0;i<12;i++)block(cupsGauge,0x7dcadb,25.85,.18+i*.065,23.9,.12,.047,.055)
+ scene.add(can,cupsGauge)
+ const cart=furnish('cart'),groundItems=new T.Group()
+ scene.add(cart,groundItems)
+ let dropKey=''
  const marks=new T.Group();scene.add(marks)
  let markStamp=''
  let built='',stage=0
@@ -85,11 +104,12 @@ export function view(){
   if(built!==JSON.stringify(s.builds)){
    built=JSON.stringify(s.builds);structures.clear()
    for(const p of s.builds){
+    if(!p.hp)continue
     const o=furnish(({board:'window board',brace:'bench brace',fence:'gate',door:'shutter'})[p.kind]||p.kind)
-    o.position.set(p.x+.5,p.kind==='board'?1:0,p.z+.5);o.rotation.y=p.rotation;structures.add(o)
+    o.position.set(p.x+.5,p.kind==='brace'?1.8:p.kind==='board'?1:0,p.z+.5);o.rotation.y=p.rotation;structures.add(o)
    }
   }
-  const w=s.walk,k=w?w.t/w.duration:0,x=s.x+.5+(w?.u||0)*k,z=s.z+.5+(w?.v||0)*k
+  const w=s.walk,k=w?Math.max(0,(w.t-w.turn)/(w.duration-w.turn)):0,x=s.x+.5+(w?.u||0)*k,z=s.z+.5+(w?.v||0)*k
   const a=s.task||s.work||s.run.action
   const p=a?a.t/a.duration:undefined
   const clip=a?.clip||s.clip||({pickup:'take',eat:'eat',drink:'drink',attack:'attack',interact:'work',stagger:'hurt',death:'die'}[a?.kind]||a?.kind)||(s.walk?s.walk.run?'run':'walk':s.run.carry?'carry':'idle')
@@ -99,17 +119,17 @@ export function view(){
    player.position.lerp(new T.Vector3(bed?25.5:19.5,.47,bed?18:19.5),ease)
    player.rotation.y=bed?0:Math.PI/2
    player.userData.pose(p<.2?(bed?'lie_down':'sit'):p>.8?(bed?'wake':'stand'):clip,time,p<.2?p*5:p>.8?(p-.8)*5:bed?p:1)
-  }else player.userData.pose(clip,time,p,s.run.carry)
+  }else player.userData.pose(clip,time,w?((s.distance||0)+k*Math.hypot(w.u,w.v))/(w.run?2.2:1.6)%1:p,s.run.carry)
   const f=s.run.foe
   foe.position.set(f.x+.5,0,f.z+.5);foe.rotation.y=f.yaw
   foe.userData.pose(f.hp<=0?'down':f.hit?'stagger':f.attack>=0?'windup':f.speed?'approach':'idle',time,f.hp<=0?Math.min(1,f.down):f.hit?1-f.hit/.5:f.attack>=0?f.attack/1.7:undefined)
-  night.visible=s.minute>=900&&s.minute<1220&&!s.run.fixed
+  night.visible=s.minute>=900&&s.minute<1220&&(!s.run.fixed||t.calendar[Math.min(29,s.day-1)].watch==='approach')
   const phase=Math.min(1,(s.minute-900)/300)
-  night.position.set(22.5,0,28-5*phase)
-  night.rotation.y=Math.PI;night.userData.pose(phase>=1?'windup':phase>.85?'climb':'approach',time)
+  night.position.set(22.5,0,s.run.fixed?25+Math.abs(s.minute-1160)/29:28-5*phase)
+  night.rotation.y=s.run.fixed&&s.minute>1160?0:Math.PI;night.userData.pose(s.run.fixed?'retreat':phase>=1?'windup':phase>.85?'climb':'approach',time)
   ira.position.set(s.visitor?19.5:23.5,0,s.visitor?23.5:18.5)
   ira.visible=!!s.ira||!!s.visitor;nell.visible=!!s.nell;ira.userData.pose('idle',time);nell.userData.pose('idle',time)
-  bowl.visible=!!s.plate;brace.visible=s.run.fixed;debris.visible=!!s.shards;flame.visible=s.fuel>0
+  bowl.visible=!!s.plate;brace.visible=s.run.fixed||!s.breach;brace.rotation.z=s.run.fixed?0:s.minute>=1140?Math.sin(time*13)*.15:.19;debris.visible=!!s.shards;flame.visible=s.fuel>0
   shoots.children.forEach((o,i)=>{o.visible=!!s.plots[i].crop;o.scale.y=.06+s.plots[i].growth*.005;o.position.y=o.scale.y/2})
   pip.visible=true
   pip.userData.pose('idle',time)
@@ -126,6 +146,23 @@ export function view(){
     const label=new T.Mesh(new T.PlaneGeometry(3.15,.66),new T.MeshBasicMaterial({map:Object.assign(new T.CanvasTexture(sign),{colorSpace:T.SRGBColorSpace})}))
     label.position.set(6.5,2.12,m.bounds[1]+.76);regions[id].add(label)}
    if(regions[id])regions[id].visible=visible
+  }
+  const tool=clip==='attack'?'poker':a?.id==='bench'||a?.id==='build'||a?.id==='M04'?'hammer':a?.id?.startsWith('plot')||a?.id==='M06'?'spade':a?.id==='clear'||a?.id==='M05'?'pot brush':s.run.lamp&&!s.run.carry&&!a&&s.minute>=1080?'hand torch':''
+  for(const [name,o] of Object.entries(gear))o.visible=tool===name
+  latch.visible=s.minute>=480&&s.minute<1200&&!s.run.fixed
+  glints.forEach((o,i)=>{o.visible=s.minute>=900&&s.minute<1200&&!s.run.fixed;o.position.y=.8+Math.sin(i+time*1.6)*.16})
+  needle.rotation.z=s.radio?.8:.52*Math.sin(time*6)
+  can.rotation.z=!s.progress.M01&&s.opening>=3&&s.opening<8?Math.sin(time*5)*.24:0
+  can.visible=!s.run.canister
+  cupsGauge.children.forEach((o,i)=>o.visible=i<s.water)
+  cart.visible=!!s.cart&&!s.cartHome
+  cart.position.set(x-s.face[0],0,z-s.face[1]);cart.rotation.y=s.run.yaw
+  if(dropKey!==JSON.stringify(s.drops)){
+    groundItems.clear();dropKey=JSON.stringify(s.drops)
+    for(const d of s.drops){
+     const o=furnish(d.canister?'canister':({part:'fitting',water:'bottle',food:'ration',wood:'plank'})[d.item])
+     o.position.set(d.x+.5,.075,d.z+.5);groundItems.add(o)
+    }
   }
   const stampJobs=JSON.stringify([s.day,s.progress,s.cart,s.builds.length,s.run.fixed])
   if(markStamp!==stampJobs){

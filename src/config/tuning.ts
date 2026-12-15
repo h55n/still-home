@@ -6,6 +6,7 @@ export const tuning = {
   "approvalRequired": false,
   "dayRates": [[1,120],[15,45],[23,20]],
   "heightFraction": 0.107,
+  "coatWidthFactor": 1.23,
   "projection": {
     "tileUnits": 32,
     "simMetresPerTile": 1,

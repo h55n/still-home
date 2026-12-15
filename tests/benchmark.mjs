@@ -1,12 +1,13 @@
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import fs from 'node:fs'
-const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
 try{
 const p=await b.newPage({viewport:{width:1920,height:1080}})
 await p.goto(pathToFileURL(process.argv[2]==='native'?'.qa/native.html':'build/Still Home.html').href+'#review')
 await p.waitForFunction(()=>window.review)
 const data=await p.evaluate(async()=>{
+ if(review.state().screen==='opening')review.action('enter')
  const next=()=>new Promise(requestAnimationFrame)
  for(let i=0;i<10;i++)await next()
  const frames=[];let last=await next()

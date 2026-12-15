@@ -17,9 +17,14 @@ export function journey(){
    const f=p.run.foe
    if(f.hp>0&&f.active&&Math.hypot(f.x-p.x,f.z-p.z)<3.9){
     for(let hit=0;hit<3&&f.hp>0;hit++){
-     R.aim(p,f.x,f.z);const ranged=Math.hypot(f.x-p.x,f.z-p.z)>1.65;R.action(ranged?'t':' ');R.simulate(.43)
+     for(let wait=0;wait<36&&Math.hypot(f.x-p.x,f.z-p.z)>1.7;wait++)R.simulate(.04)
+     if(Math.hypot(f.x-p.x,f.z-p.z)>1.7)break
+     R.aim(p,Math.round(f.x),Math.round(f.z))
+     if(p.run.action)R.simulate(.7)
+     if(f.attack>=0&&f.attack<.4){R.action('f');R.simulate(.61)}
+     R.action(' ');R.simulate(.43)
      if(p.day===1&&f.hp===1)yield 'fight'
-     R.simulate(ranged?.58:.43)
+     R.simulate(.43)
     }
    }
    if(p.run.action)R.simulate(1)

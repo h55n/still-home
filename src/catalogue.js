@@ -27,7 +27,15 @@ export function model(id,p=.36){
  }
  if(parts[1]==='roof'){
   const [x,z,X,Z]=tuning.regions[parts[0].toUpperCase()].bounds
-  for(let i=0;i<=Z-z;i++)b(g,0x655349,0,2+Math.min(i,Z-z-i)*.37,i-(Z-z)/2,X-x+1,.36,1.1)
+  const tint=[0x564743,0x645143,0x52605c,0x694436][parts[0].charCodeAt(0)%4]
+  for(let i=0;i<=Z-z;i++){
+   const y=2+Math.min(i,Z-z-i)*.37,az=i-(Z-z)/2
+   b(g,tint,0,y,az,X-x+1,.36,1.1)
+   for(let j=x;j<=X;j++)b(g,j%2?0x473e36:0x433934,j-(X+x)/2,y+.19,az,.028,.036,1.04)
+   b(g,0x433934,0,y+.2,az+.45,X-x+1,.054,.08)
+  }
+  b(g,0x605142,1.8,3.12,0,.68,1.9,.65);b(g,0x968472,1.8,4.09,0,.8,.16,.78)
+  b(g,0x302c29,1.8,4.18,0,.54,.025,.5)
   return g
  }
  if(key==='trees')tree(g,0,0,randomStream(42))

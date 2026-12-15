@@ -1,3 +1,20 @@
+# Approved direction · 1.0.0
+
+One 45° yaw, 33° downward pitch orthographic view. All 26 tiles across the baseline width stay the same size. Movement derives from yaw. Positive Z points toward the porch. Original block models, planked floors, warm wood, muted green, a low directional sun and a cutaway roof define Wren. Sun shadows use an orthographic depth pass. At a 16:9 aspect the standing silhouette targets 10.7% of height. The material pass adds mottling. A non-shadowing hemisphere fill and kitchen practical keep surfaces legible. See the private comparison in .qa/compare.jpg on the production machine. Trailer frames are excluded from releases.
+
+---
+
+<details>
+<summary>Perspective experiment · superseded</summary>
+
+# The first watch · 14 December
+
+Follow the walker over the right shoulder. Keep the cottage diagonal during the idle reveal. Leave the floor plan intact. Amber on oxidized green marks the refuge, cold fluorescent light marks the pump and the rest of the road falls into blue shadow. The wrist is the only travelling light. Use the wall clocks and shortwave dials to show the state of the day.
+
+The supplied 77-second reference was decoded end to end and reviewed at one-second intervals. The close approach widens between 0 and 9 seconds. Hard local pools and reflections organize the night between 16 and 24 seconds. The rooms open during 25 to 31 seconds. The railway chase turns broadside at 39 to 42 seconds. The moving beam, fog and warm doors at 55 to 67 seconds make the road readable. The player's requested continuous camera and minimal interface take precedence over the clip's montage, overhead shots and inventory screens. No reference assets, voices or story appear in the build.
+
+The notes below describe the earlier overhead release.
+
 # Alder Vale • first playable
 
 Keep an isolated railway cottage through a turn of seasons. Start on a rainy evening with lights on. Learn one circuit from pantry to kitchen, then cross the garden to look for seeds and supplies. Trade daylight and comfort for distance. Recover at home and spend surplus on restoration. No terminal failure. The long goal is a home that keeps functioning through a bad night, with the player's choices visible in it.
@@ -13,3 +30,5 @@ A = post-apploytic game (720×900, 43.27 s), B = post (1280×720, 96.53 s), both
 
 ## Decision 001
 Windows, i7-13700HX, 24 logical processors, 16 GB, Intel UHD and RTX 5050 Laptop listed in registry, ~256 GB free D drive. Node 24, Python 3.12, FFmpeg, Git, Chrome available. Godot and Blender absent from PATH. [Godot Windows](https://godotengine.org/download/windows/) offers native Vulkan and separate export templates, attractive for a larger editor-led project. [Unity](https://docs.unity3d.com/6000.0/Documentation/Manual/system-requirements.html) would add editor provisioning and licensing setup. Choose [Three WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) for controllable shaders, instancing and real depth, portable single-file distribution and deterministic simulation shared with Node tests. Trade native packaging and editor tools for custom collision, audio, materials and browser-managed storage. [Poly Haven](https://polyhaven.com/license) considered for surfaces. Original procedural art keeps grain scale and palette consistent without external downloads.
+
+</details>

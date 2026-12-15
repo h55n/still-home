@@ -1,18 +1,37 @@
-# Handoff and known issues
+# Still Home · Alder Vale
 
-**Graphics test candidate.** The no-regression gate is still open. On the Intel UHD test system at 1080p, stationary frames averaged 18.92 ms compared with 18.48 ms before. Walking averaged 21.09 ms compared with 20.24 ms before. See [measurements](docs/Verification.md). The prior Still-Home-30-Days.zip remains the reference release.
+Open [the offline build](build/Still%20Home.html) from the same path as existing local saves. The [gate gallery](screenshots/gates/index.html) contains 208 captures. [Verification](docs/Verification.md) describes how each was obtained.
 
-Thirty-day slice • Windows offline first playable. Source in src, game in build/Still Home.html, evidence in screenshots, tests in tests. See README for launch, controls and commands. docs/Direction.md is the art bible, timestamped analysis and engine decision. docs/Systems.md covers design and architecture. docs/Verification.md records results. The Git history and CHANGELOG track milestones. The reference clips remain in the original Videos directory. The 11 private contact sheets under boards stay on the production machine.
+The approved changes are recorded at the top of the [plan](docs/Still-Home-Plan.md). The runtime uses block geometry, fixed orthographic projection and a shared yaw-relative direction function. The loop reaches dawn after the thirtieth watch. The continuous test reaches One Light, returns to the opening, and starts with no inherited equipment. The other two surviving endings and the loss were exercised from controlled late-game states.
 
-## Limits of this version
-- Four interiors are accessible. The neighbouring rooms are small supply stops. The distant railway, pond and other structures are scenery. Furniture placement remains limited to the cottage. Foreground trees can obstruct the view in dense woodland. The old circular discard near the player is gone.
-- Three crops share a produce inventory and a stack age. There are six meals, plus tea and preserves. Cooking and repairs spend clock time without dedicated character animations. Pip stays near the reading corner.
-- The Hollow is the only night event. There is no permanent death. Event scheduling ends after day 30. Existing saves retain their day length and receive defaults for new fields. A legacy pending event is cleared on migration.
-- Wheel events previously read a missing delta property. At close zoom the camera could become invalid and produce black output. This was reproduced in Chrome. It remains unknown whether the earlier day-two blackout had this cause. The guard can catch a throw, context loss, GL error or persistently black sampled pixels. Blank-frame checks run about twice per second. They cannot catch every one-frame glitch, browser process failure or GPU hang.
-- Single browser slot plus previous valid copy. Saves are path and profile dependent. No native executable, cloud sync, portable save files, controller or mobile support. Only desktop Chrome on this Windows machine was verified. A slow frame caps simulation catch-up at 100 ms to avoid jumps.
-- The supplied references have finer surface detail, moodier lens effects and richer weathering. Future work is in ROADMAP.md. Preserve the verified play loop while improving these areas.
+## Known limitations
 
-## Graphics batch handoff
-The Household panel did not count rooms, individual windows or boarding in the supplied playable. Those mechanics and the corresponding UI remain open. There is no carried plank state to animate until performed actions are implemented. The range fire and kettle are bound to the existing heating setting. Doors respond automatically to proximity. Their angles are visual and do not persist in saves.
+- The room and outdoor lighting are original interpretations. Most outbuildings share a cutaway shell with different dimensions, furniture and signs. The game uses a hemisphere fill alongside the low sun and a practical. The local reference comparison stays outside the package.
+- Some story stages share work poses, paper, pins or delivery objects. Cart travel follows the player. Some discoveries, such as the drain and relay, set persistent flags and change props without a fully rerouted road or a separate broadcast schedule. The catalogue includes alternate assets and cues that are not used during ordinary play.
+- Survival uses a contextual tool and storage system. There is no complete tool wear and replacement simulation, loose-item physics, or general-purpose building editor. The player can place structural pieces, but not every placed fixture duplicates its original interaction. Weather, exposure and growth are simulated. The five growth meshes and precipitation are stylised. Some stat values and action feedback rely on the HUD.
+- Migration preserves day, household resources, garden, damage and previous coordinates. The new map relocates the actor to an open tile and the watcher to Vale Oil. Older placed decoration records are preserved as data without guaranteed matching geometry. Legacy builds cannot open schema 2.
+- Browser checks use a local Windows Chrome install. The test driver advances simulation between rendered checkpoints. It does not run a thirty-day real-time soak. No independent first-time viewer has rated the map or the scene.
+- Older capture scripts outside npm run verify and npm run record target prior rendering systems. The release evidence is under screenshots/gates. Runtime constants are still split between tuning.ts and the retained survival and simulation modules.
 
-The primary directional light supplies the outdoor shadow. Local lights use inverse-square attenuation. Moving characters use a live depth map for the dominant source, so multiple overlapping lights do not produce separate character shadows. The pack lamp uses a deferred approximation for cached geometry. The nearest car and range share a nine-slot shadow budget with windows and player lamps. With many placed lamps some remote sources only glow. Prewarming the exterior adds work before the first view. Benchmark results in docs/Verification.md are specific to this machine.
+## Reproduction
+
+Use Node 24, npm ci, then npm run verify. Run node tests/proofs.mjs with placement, atlas, missions, watch or endings as its argument for individual fixture runs. Run node tools/gallery.mjs to regenerate the evidence index. Use PowerShell 7 for package.ps1. The offline game needs no synthesis tools or development server.
+
+---
+
+<details>
+<summary>Earlier survival handoff · superseded</summary>
+
+# Survival build handoff
+
+The playable file is build/Still Home.html. Launch and controls are in README.md. The current test commands are npm run verify and npm run record. Older browser harnesses outside that path refer to the retired title screen, cutaway, menus or render targets. Keep them with the historical measurements. The previous release archive is separate.
+
+## Limits
+
+- The world and characters are procedurally modelled. Motion uses articulated poses, foot anchors and reach targets. Ground and hand contact can drift on turns, quick reversals, oblique interactions or furniture. Generic reaches cover work, trade and gathering. There are no bespoke construction, cooking or exchange animations with another person.
+- One Hollow pursues at the pumps. It steers around obstacles locally. It can get caught on complicated corners. The evening threat is a separate timed roof event. This is a repeating survival day. The older month progression and management features such as decorating, maps, journals, recipe selection and settings have no menus in this build. Existing placed objects and supplies persist.
+- At ordinary shoulder distance the vertical framing varies with motion and camera clearance. Close walls and narrow doors can compress the camera. The side view uses the open road and pump approach. Reflections depend on visible geometry. Mist and the beam are approximations. Repeated vegetation cards, opaque window inserts, thin details and some hard shadow edges remain visible.
+- Recorded speech is synthetic. Radio, Foley and music require an initial input. Keyboard prompts fade after a few seconds. Pause, restart and error output are screen elements. No separate health, map, inventory or objectives panel.
+- Local storage uses one current and one previous valid slot. There is no cloud sync. Closing mid-action resumes the saved action. No controller, mobile or sustained frame-rate guarantee. The reference footage and private comparison frames stay out of the release.
+
+</details>
