@@ -31,7 +31,7 @@ function wall(g,x,z,vertical,low,window){
   part(0xc59864,0,.73,.21,.93,.09,.23)
  }
 }
-export function buildRegion(id,raw=false){
+export function buildRegion(id,raw=false,stage=3){
  const m=t.regions[id],[ox,oz]=m.origin,g=new T.Group(),r=randomStream(405+ox*41+oz)
  const [l,n,right,south]=m.bounds
  for(let j=0;j<14;j++)for(let i=0;i<16;i++){
@@ -66,13 +66,35 @@ export function buildRegion(id,raw=false){
    for(let k=0;k<4;k++)b(g,[0xc79f69,0x71402d,0x506056,0xc8c2a0][k],i+.19+k*.19,1.57,2.8,.14,.19+r()*.17,.18)
   }
  }
+ if(id!=='G'){
+  const sets={
+   A:['seed packet','sack','seed jar'],B:['hose','bucket','filter'],C:['workbench','tool rack','relay mast'],
+   D:['crate','sack','pallet'],E:['blanket','cot','sign'],F:['bed','table','chair'],H:['stove','flour bin','loaf'],
+   I:['fuel bin','workbench','crate'],J:['cabinet','sack','flour bin'],K:['reeds','hose','grate'],L:['table','guest chair','bell'],
+   M:['timetable','bench token','signal lever'],N:['cart','cart wheel','sack'],O:['handset','bell','warning pin']
+  }
+  sets[id].forEach((item,i)=>{
+   const o=furnish(item);o.position.set(l+1.5+i*1.65,0,south-1.5);g.add(o)
+  })
+  for(let i=0;i<3;i++)b(g,[0x735d42,0x774839,0x576054][id.charCodeAt(0)%3],l+1.4+i*1.56,.011,south-1.54,1.5,.02,1.42)
+  if(id==='I'){
+   const canopy=furnish('canopy');canopy.position.set(12.5,0,5.1);g.add(canopy)
+  }
+ }
  for(const [name,[x,z]] of Object.entries(m.objects)){
   const obj=furnish(name==='pass map'?'call sheet':name)
   obj.position.set(x+.5,({clock:1.36,lamp:1.32,'porch lamp':1.12,'key hook':.58})[name]||0,z+.5+(['bed','cot'].includes(name)?.5:0))
   if(name==='clock'||name==='lamp')obj.position.z-=.65
   if(name==='key hook'||name==='porch lamp')b(g,0x614a32,x+.5,obj.position.y/2,z+.43,.1,obj.position.y+.15,.1)
   if(name==='chair')obj.rotation.y=Math.PI
+  if(name==='stool')obj.position.set(3.5,0,6.5)
   g.add(obj)
+ }
+ if(stage>=4){
+  const sign=furnish('sign');sign.position.set(5.5,0,9.5);g.add(sign)
+ }
+ if(stage>=5){
+  const letter=furnish('call sheet');letter.position.set(8.5,.08,5.5);g.add(letter)
  }
  if(raw)return g
  const mesh=batch(g);mesh.position.set(ox,0,oz)

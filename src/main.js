@@ -1,9 +1,64 @@
 import {view} from './view.js'
-import {newRun,begin} from './survival.js'
-import {load} from './sim.js'
+import {restore,walk,move,facing,aim,placement} from './grid.js'
+import {load,save} from './sim.js'
+import {tuning as t} from './config/tuning.ts'
 import './style.css'
-const s=begin(load()||newRun()),game=view()
-s.x=22;s.z=21;s.run.yaw=-Math.PI/2
-document.querySelector('#drawing').remove()
-game.render(s)
-if(location.hash==='#review')window.review={game,state:()=>s,step:dt=>game.render(s,dt)}
+const game=view(),keys=new Set(),canvas=game.renderer.domElement
+let s=restore(load()),manual=false,last=performance.now(),elapsed=0
+const zoom=step=>game.rig.setZoom(game.rig.zoom()+step*t.projection.zoomStep)
+function travel(){
+ const held=(a,b)=>Number(keys.has(a)||keys.has(b))
+ const dx=held('d','arrowright')-held('a','arrowleft'),dz=held('w','arrowup')-held('s','arrowdown')
+ if(dx||dz)move(s,dx,dz,keys.has('shift'))
+}
+function action(k,c=facing(s)){
+ if(k==='+'||k==='=')zoom(1)
+ if(k==='-')zoom(-1)
+ if(k==='k')save(s)
+ if(k==='b')s.preview={kind:'fence',rotation:0}
+ if(k==='escape')s.preview=null
+ if(s.preview){
+  if(k==='r')s.preview.rotation+=Math.PI/2
+  if(k==='tab'){
+   const choices=Object.keys(t.pieces)
+   s.preview.kind=choices[(choices.indexOf(s.preview.kind)+1)%choices.length]
+  }
+  const p=placement(s)
+  if(k==='enter'&&p.supporting&&p.clear){
+   const [wood,metal,hp]=t.pieces[s.preview.kind]
+   if((s.wood||0)>=wood&&s.bag.parts>=metal){
+    s.wood=(s.wood||0)-wood;s.bag.parts-=metal
+    s.builds.push({...s.preview,x:p.x,z:p.z,hp});s.preview=null;save(s)
+   }
+  }
+ }
+}
+window.onkeydown=e=>{
+ const k=e.key.toLowerCase()
+ if(['tab',' ','arrowup','arrowdown'].includes(k))e.preventDefault()
+ if(e.repeat)return
+ keys.add(k);action(k);travel()
+}
+window.onkeyup=e=>keys.delete(e.key.toLowerCase())
+window.onblur=()=>keys.clear()
+canvas.onwheel=e=>zoom(-Math.sign(e.deltaY))
+canvas.onclick=e=>{
+ const [x,z]=game.rig.pick(e.offsetX/canvas.clientWidth,e.offsetY/canvas.clientHeight)
+ if(Math.max(Math.abs(x-s.x),Math.abs(z-s.z))===1){aim(s,x,z);action('e')}
+}
+function simulate(dt){
+ walk(s,dt);travel()
+ elapsed+=dt
+ if(elapsed>=t.clock.autosaveSeconds){save(s);elapsed=0}
+}
+function step(dt){
+ if(dt)simulate(dt)
+ game.render(s,dt)
+}
+function frame(now){
+ if(!manual&&!document.hidden)step(Math.min(.1,(now-last)/1000))
+ last=now;requestAnimationFrame(frame)
+}
+step(0);document.querySelector('#drawing').remove()
+requestAnimationFrame(frame)
+if(location.hash==='#review')window.review={game,state:()=>s,step,simulate,action,freeze(){manual=true;keys.clear()},reset(){s=restore()}}

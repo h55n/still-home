@@ -1,3 +1,5 @@
+import {placement,names,areas} from './grid.js'
+import {furnish} from './furnish.js'
 import * as T from 'three'
 import {isoCamera} from './render/isoCamera.ts'
 import {tuning as t} from './config/tuning.ts'
@@ -22,9 +24,9 @@ export function view(){
  scene.add(player,pip)
  const r=randomStream(568),field=new T.Group()
  block(field,0x636542,40,-.24,21,154,.34,115)
- for(let i=0;i<9200;i++){
+ for(let i=0;i<2450;i++){
   const x=r()*114-17,z=r()*76-17
-  if(x>16&&z>14&&x<32&&z<28)continue
+  if(x>0&&z>0&&x<80&&z<42)continue
   block(field,i%2?0x63663e:0x787644,x,-.067,z,.25+r(),.025,.4,r())
   if(i%22===0)tree(field,x,z,r)
  }
@@ -43,21 +45,53 @@ export function view(){
  }
  resize();window.addEventListener('resize',resize)
  const project=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(rig.cam);return [(v.x+1)*canvas.width/2,(1-v.y)*canvas.height/2]}
+ const ghost=new T.Group(),structures=new T.Group()
+ const base=block(ghost,0x92d481,0,.07,0,.96,.04,.96),edge=block(ghost,0x93dbca,0,.38,0,.96,.65,.13)
+ for(const o of [base,edge]){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.68}
+ scene.add(ghost,structures)
+ let built='',stage=0
  let last='',time=0
  function render(s,dt=0){
   time+=dt
-  const x=s.x+.5,z=s.z+.5
+  if(stage!==s.stage){
+   for(const id of Object.keys(regions)){scene.remove(regions[id]);regions[id].geometry.dispose();delete regions[id]}
+   stage=s.stage;last=''
+  }
+  ghost.visible=!!s.preview
+  if(s.preview){
+   const c=placement(s)
+   ghost.visible=!!c.tile
+   if(c.tile)ghost.position.set(c.x+.5,0,c.z+.5)
+   ghost.rotation.y=s.preview.rotation
+   base.material.color.set(c.supporting?0x8be898:0xffaa31)
+   edge.material.color.set(c.clear?0x6ee5f2:0xff4136)
+  }
+  if(built!==JSON.stringify(s.builds)){
+   built=JSON.stringify(s.builds);structures.clear()
+   for(const p of s.builds){
+    const o=furnish(({board:'window board',brace:'bench brace',fence:'gate',door:'shutter'})[p.kind]||p.kind)
+    o.position.set(p.x+.5,p.kind==='board'?1:0,p.z+.5);o.rotation.y=p.rotation;structures.add(o)
+   }
+  }
+  const w=s.walk,k=w?w.t/w.duration:0,x=s.x+.5+(w?.u||0)*k,z=s.z+.5+(w?.v||0)*k
   const a=s.run.action
   const p=a?a.t/a.duration:undefined
-  const clip=s.clip||({pickup:'take',eat:'eat',drink:'drink',attack:'attack',interact:'work',stagger:'hurt',death:'die'}[a?.kind]||a?.kind)||(s.walk?'walk':s.run.carry?'carry':'idle')
+  const clip=s.clip||({pickup:'take',eat:'eat',drink:'drink',attack:'attack',interact:'work',stagger:'hurt',death:'die'}[a?.kind]||a?.kind)||(s.walk?s.walk.run?'run':'walk':s.run.carry?'carry':'idle')
   player.position.set(x,0,z);player.rotation.y=s.run.yaw
   player.userData.pose(clip,time,p,s.run.carry)
   pip.userData.pose('idle',time)
   rig.follow(x,z)
   rig.check()
   for(const [id,m] of Object.entries(t.regions)){
-   const visible=id==='G'
-   if(visible&&!regions[id]){regions[id]=buildRegion(id);scene.add(regions[id])}
+   const visible=m.stage<=s.stage&&Math.abs(x-m.origin[0]-8)<25&&Math.abs(z-m.origin[1]-7)<24
+   if(visible&&!regions[id]){regions[id]=buildRegion(id,false,s.stage);scene.add(regions[id])
+    const sign=document.createElement('canvas');sign.width=384;sign.height=80
+    const ctx=sign.getContext('2d')
+    ctx.fillStyle='#3b3428';ctx.fillRect(0,0,384,80)
+    ctx.textAlign='center';ctx.fillStyle='#f9e4ae';ctx.font='bold 40px sans-serif'
+    ctx.fillText(names[areas.indexOf(id)].toUpperCase(),192,55)
+    const label=new T.Mesh(new T.PlaneGeometry(3.15,.66),new T.MeshBasicMaterial({map:new T.CanvasTexture(sign)}))
+    label.position.set(6.5,2.12,m.bounds[1]+.76);regions[id].add(label)}
    if(regions[id])regions[id].visible=visible
   }
   const day=T.MathUtils.smoothstep(s.minute,310,420)*(1-T.MathUtils.smoothstep(s.minute,1060,1180))
