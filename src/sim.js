@@ -91,6 +91,7 @@ function decay(s,inventory,key,rate) {
   if(!inventory.veg){s[key]=0;return}
   s[key]+=rate
   if(s[key]>=72) {
+    if(s.world)s.lost=(s.lost||0)+1
     inventory.veg--;inventory.compost++;s[key]-=36
     note(s,'Soft produce moved to compost.')
   }
@@ -106,6 +107,8 @@ function watch(s) {
     s.nextNight=s.day
   }
   if(s.world){
+    if(s.day===8&&s.minute===540)s.visitor=true
+    if(s.day===8&&s.minute===720){s.visitor=false;s.linen=true}
     if(s.minute===480)s.warning='White lights beyond the canopy'
     if(s.minute===720)s.warning='The rafters are knocking'
     if(s.minute===1140)s.warning='One hour to brace the roof'
@@ -447,7 +450,11 @@ export function save(s) {
 }
 export function load(){
   try {
-    return decode(localStorage.getItem(slot)) || decode(localStorage.getItem(slot+'.backup'))
+    const primary=decode(localStorage.getItem(slot))
+    if(primary)return primary
+    const backup=decode(localStorage.getItem(slot+'.backup'))
+    if(backup)Object.defineProperty(backup,'recovered',{value:true})
+    return backup
   } catch {return null}
 }
 

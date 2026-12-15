@@ -8,7 +8,7 @@ export const jobs=t.missions.map((m,i)=>{
  const at=find(m.area,m.anchor)
  const returns={2:'cistern',8:'cot',9:'stove',10:'workbench',12:'chair',13:'sink',15:'workbench',16:'pantry',17:'cistern',18:'shortwave',19:'pantry',20:'cabinet',21:'cot',22:'shortwave',23:'clock',24:'porch lamp'}
  const detours={19:find('A','drying rack'),20:find('J','filter case'),21:find('F','linen chest'),24:find('O','line key'),28:home('workbench')}
- const stops=[at,detours[i+1]||at,home(returns[i+1])||at]
+ const stops=[at,detours[i+1]||at,returns[i+1]?home(returns[i+1]):at]
  if(stops.some(s=>!s))throw Error(m.id)
  return {...m,...stories[i],stops}
 })
@@ -33,7 +33,7 @@ export function deadlines(s){
  for(const m of jobs){
   if(s.progress[m.id]===3||s.progress[m.id]===-1)continue
   if(s.day>m.days[1]||s.day===m.days[1]&&s.minute>=1200&&m.id!=='M28'){
-   if(s.progress[m.id])note(s,m,m.failure)
+   if(s.progress[m.id]){note(s,m,m.failure);if(['M08','M25'].includes(m.id))s.missed??=m.id==='M08'?'Ira':'Nell'}
    s.progress[m.id]=-1
   }
  }

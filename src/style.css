@@ -13,3 +13,15 @@ footer{bottom:1.8%;height:7.5%}
 #stats .low{color:#ffbb85}#stats .low:before{content:"! "}
 aside{width:34%;font-size:.9em}aside div{flex-direction:column;gap:.1em;text-transform:capitalize}
 aside svg{width:1.7em;height:1.7em}
+
+#overlay{position:absolute;cursor:pointer;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#overlay .title,#overlay>h2{position:absolute;left:5%;bottom:8%;margin:0;background:transparent;border:0;color:#fff4d9;font-size:clamp(30px,4.5vw,92px);font-weight:500;letter-spacing:-.04em;text-shadow:0 3px 14px #130f09;padding:0}
+#overlay .title small{font-size:.32em;letter-spacing:.02em;vertical-align:middle;font-weight:400}
+#overlay>h2{font-size:2.2vw;font-weight:400;max-width:68%;animation:words .45s both}
+@keyframes words{0%{opacity:0}100%{opacity:1}}
+#overlay:has(.title){background:linear-gradient(0deg,#0a100fca,transparent 42%)}
+article{position:absolute;top:5%;left:3%;background:#191f1bea;width:min(320px,80%);padding:1.5em;box-sizing:border-box;border-top:3px solid #cfa967;color:#efe6d0}
+article h2{margin:0;font-weight:500}article div{max-height:min(255px,46vh);overflow:auto}
+article p{border-bottom:1px solid #ffffff20;padding-bottom:.65em;line-height:1.4}
+article button{background:none;border:0;padding:8px 0;color:#efc68d}

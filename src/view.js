@@ -1,3 +1,4 @@
+import {model} from './catalogue.js'
 import {jobs,eligible,nextAt} from './missions.js'
 import {placement,names,areas} from './grid.js'
 import {furnish} from './furnish.js'
@@ -20,7 +21,7 @@ export function view(){
  scene.add(sun,sun.target)
  const fill=new T.HemisphereLight(0xe4ebff,0xb99683,1.23)
  scene.add(fill)
- const regions={},player=actor(),pip=actor('pip')
+ const roofs={},regions={},player=actor(),pip=actor('pip')
  pip.position.set(20.48,.03,20.47)
  scene.add(player,pip)
  const r=randomStream(568),field=new T.Group()
@@ -59,6 +60,9 @@ export function view(){
  ira.position.set(23.5,0,18.5);nell.position.set(22.5,0,19.5)
  bowl.position.set(21.5,.86,19.5);brace.position.set(24.5,.55,22.5);debris.position.set(24.6,.12,23.4)
  flame.position.set(19.5,1,17.5)
+ const cups=[0,1,2].map(i=>{const mug=furnish('cup');mug.position.set(21.2+i*.28,.83,19.75);scene.add(mug);return mug})
+ const lineKey=furnish('cottage key');scene.add(lineKey)
+ const linen=furnish('blanket');linen.position.set(20,.14,23);scene.add(linen)
  const marks=new T.Group();scene.add(marks)
  let markStamp=''
  let built='',stage=0
@@ -103,7 +107,8 @@ export function view(){
   const phase=Math.min(1,(s.minute-900)/300)
   night.position.set(22.5,0,28-5*phase)
   night.rotation.y=Math.PI;night.userData.pose(phase>=1?'windup':phase>.85?'climb':'approach',time)
-  ira.visible=!!s.ira;nell.visible=!!s.nell;ira.userData.pose('idle',time);nell.userData.pose('idle',time)
+  ira.position.set(s.visitor?19.5:23.5,0,s.visitor?23.5:18.5)
+  ira.visible=!!s.ira||!!s.visitor;nell.visible=!!s.nell;ira.userData.pose('idle',time);nell.userData.pose('idle',time)
   bowl.visible=!!s.plate;brace.visible=s.run.fixed;debris.visible=!!s.shards;flame.visible=s.fuel>0
   shoots.children.forEach((o,i)=>{o.visible=!!s.plots[i].crop;o.scale.y=.06+s.plots[i].growth*.005;o.position.y=o.scale.y/2})
   pip.visible=true
@@ -139,11 +144,33 @@ export function view(){
     if(n>=0&&n<3)block(marks,n===0?0xf8c85d:0xc3e4da,c.x+.23,1.14,c.z+.67,.07,.32,.08)
    }
   }
+  cups.forEach((o,i)=>o.visible=!!s.outcome&&i<=Number(!!s.ira)+Number(!!s.nell))
+  lineKey.position.set(s.outsideKey?22.5:23.5,.56,s.outsideKey?23.5:21.5);lineKey.visible=!!(s.progress.M28>0||s.outcome)
+  linen.visible=!!s.linen&&!s.ira
+  for(const [id,o] of Object.entries(regions)){
+   if(!o.visible)continue
+   const m=t.regions[id], [l,n,right,bottom]=m.bounds
+   if(!roofs[id]){
+    const roof=batch(model('env_'+id.toLowerCase()+'_roof_01'))
+    roof.position.set(m.origin[0]+(l+right+1)/2,0,m.origin[1]+(n+bottom+1)/2)
+    scene.add(roof);roofs[id]=roof;roof.material.opacity=0
+    roof.material.transparent=true
+   }
+   const roof=roofs[id]
+   const inside=Math.abs(x-roof.position.x)<(right-l)/2+2&&Math.abs(z-roof.position.z)<(bottom-n)/2+2
+   const visible=!inside&&!(id==='G'&&s.outcome)
+   const value=id==='G'&&s.outcome?Math.max(0,1-(s.endTime||0)/4):visible?1:0
+   roof.material.opacity=dt?T.MathUtils.damp(roof.material.opacity,value,12,dt):value
+   roof.visible=roof.material.opacity>.04
+   roof.castShadow=roof.material.opacity>.85
+  }
+  for(const id of Object.keys(roofs))if(!regions[id]?.visible)roofs[id].visible=false
   const day=T.MathUtils.smoothstep(s.minute,310,420)*(1-T.MathUtils.smoothstep(s.minute,1060,1180))
   sun.intensity=.36+day*4.55;fill.intensity=.63+day*.59
   sun.color.set(0x839ace).lerp(new T.Color(0xffe3b1),day)
   fill.color.set(0x869dd4).lerp(new T.Color(0xd9e3fe),day)
-  lamp.intensity=s.lights?(day?4:9):0
+  lamp.position.set(s.hook==='porch'?23.5:22,1.95,s.hook==='porch'?23.5:19.9)
+  lamp.intensity=s.lights?(clip==='sleep'?1.3:day?4:9):0
   lines.visible=['Rain','Storm','Snow'].includes(s.weather)
   if(lines.visible){
    for(let i=0;i<drops.length;i+=6){

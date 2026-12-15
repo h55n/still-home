@@ -98,4 +98,50 @@ if(process.argv[2]==='watch'){
  }
  fs.writeFileSync(dir+'timing.json',JSON.stringify(readings,null,2))
 }
+if(process.argv[2]==='journey'){
+ const {journey}=await import('./journey.mjs')
+ await page.evaluate(journey)
+ const log=[]
+ for(let i=0;i<60;i++){
+  const n=await page.evaluate(()=>{
+   const {value,done}=driver.next()
+   const p=review.state()
+   return {value,done,day:p.day,minute:p.minute,health:p.health,held:p.held,screen:p.screen||'world',outcome:p.outcome}
+  })
+  if(n.done)break
+  if(!process.argv.includes('--fast')&&(!n.value.startsWith('summary-')||n.value==='summary-1')){
+   n.frameMs=await page.evaluate(()=>{
+    const start=performance.now();review.step(0);g.renderer.getContext().finish()
+    return performance.now()-start
+   })
+   await page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished)))
+   await page.screenshot({path:dir+n.value+'.jpg',quality:91})
+  }
+  log.push(n);console.log(n.value,n.health)
+  fs.writeFileSync(dir+'route.json',JSON.stringify(log,null,2))
+ }
+}
+
+if(process.argv[2]==='endings'){
+ for(const type of ['pass','local','silent','death']){
+  await page.evaluate(type=>{
+   review.reset();window.s=review.state()
+   Object.assign(s,{day:30,minute:1260,x:25,z:19,face:[0,-1],call:type,outsideKey:true,made:true,ira:true})
+   if(type==='pass')Object.assign(s.progress,{M22:3,M23:3,M24:3})
+   if(type==='death'){s.health=0;review.simulate(.2);review.simulate(2.1)}
+   else{review.action('e');review.simulate(10.01);review.simulate(1)}
+   review.step(0)
+  },type)
+  await page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished)))
+  await shot(type)
+  if(type!=='death')await shot(type+'-last',()=>review.simulate(11))
+ }
+ await shot('before',()=>{review.reset();window.s=review.state();s.day=6;s.minute=540;s.age=60;s.run.fixed=true;s.thirst=100;s.hunger=100;s.energy=100})
+ await page.evaluate(()=>{review.simulate(48*60*5+.001);review.save(s)})
+ await page.reload();await page.waitForFunction(()=>!!window.review)
+ await page.evaluate(()=>{review.freeze();window.s=review.state();window.g=review.game})
+ await shot('after')
+ console.log(await page.evaluate(()=>[s.screen,s.day,s.minute,s.health,s.lost,s.visitor]))
+}
+
 }finally{await b.close()}

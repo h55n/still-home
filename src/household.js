@@ -49,7 +49,7 @@ export function interact(s,k,c=facing(s)){
    return task(s,'treat','bandage',t.fight.wounds[s.wound][1])
   }
   if(c.name==='stove'&&s.wood)return task(s,'fire','work',1.5)
-  if(c.name==='sink'&&s.water)return task(s,'wash','work',1.5)
+  if(!r.carry&&c.name==='sink'&&s.water)return task(s,'wash','work',1.5)
   if(r.carry)return command(s,'use')
  }
  if(c.name==='notice'||c.name==='letter')return task(s,'read','read',2)
