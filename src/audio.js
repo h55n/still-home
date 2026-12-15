@@ -104,13 +104,13 @@ function radioNote(pan) {
 export function listen(s,dt,walking,paused) {
   lastUI=s.settings.ui ?? 0.5
   if(!ctx || ctx.state!=='running')return
-  const home=Math.abs(s.x)<6 && Math.abs(s.z)<4.5
+  const home=s.world?s.x>18&&s.x<26&&s.z>16&&s.z<22:Math.abs(s.x)<6 && Math.abs(s.z)<4.5
   const sheltered=home||!!roomAt(s.x,s.z)
   snowFilter.frequency.setTargetAtTime(!sheltered&&s.weather==='Snow'?1100:20000,ctx.currentTime,.17)
   const storm=s.weather==='Storm'
   const wet=storm || s.weather==='Rain'
   const p=paused?0.36:1, t=ctx.currentTime
-  const distance=Math.hypot(s.x+1.12,s.z-3.39)
+  const distance=s.world?Math.hypot(s.x-21,s.z-21):Math.hypot(s.x+1.12,s.z-3.39)
   const pan=Math.tanh((-1.12-s.x)/4)*0.78
   const gust=0.72+0.2*Math.sin(t*0.53)+0.08*Math.sin(t*1.9)
   smooth(ambient,(s.settings.ambient??0.5)*p)

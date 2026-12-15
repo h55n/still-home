@@ -75,4 +75,27 @@ if(process.argv[2]==='missions'){
  }
  fs.writeFileSync(dir+'stages.md',index.join('\n\n'))
 }
+if(process.argv[2]==='watch'){
+ const readings=[]
+ for(const [name,x,z,dx,dz,k,time] of [['sleep',25,19,0,-1,'e',10],['meal',22,19,-1,0,'e',2],['work',19,18,0,-1,'e',6],['repair',24,20,1,0,'e',1.5],['fight',60,22,0,1,' ',.85]]){
+  await page.evaluate(([name,x,z,dx,dz,k])=>{
+   review.reset();window.s=review.state()
+   Object.assign(s,{x,z,minute:name==='sleep'?1260:540,face:[dx,dz],water:5})
+   s.run.yaw=Math.atan2(dx,dz);s.bag.parts=1
+   if(name==='meal')s.plate='supper'
+   if(name==='fight')s.run.foe.active=true
+   review.action(k)
+   if(!s.task&&!s.run.action)throw Error(name+' action failed')
+  },[name,x,z,dx,dz,k])
+  for(let i=0;i<=2;i++){
+   await shot(name+'-'+i,seconds=>{if(seconds)review.simulate(seconds)},i?time/2:0)
+   readings.push(await page.evaluate(([name,t])=>({name,t,day:s.day,time:s.minute,hunger:s.hunger,foe:s.run.foe.hp,fixed:s.run.fixed}),[name,i*time/2]))
+  }
+ }
+ for(const h of [8,12,15,18,19,20]){
+  await shot('night-'+h,h=>{if(h===8){review.reset();window.s=review.state();s.x=22;s.z=24}
+   review.simulate((h*60-s.minute)*5+.01)},h)
+ }
+ fs.writeFileSync(dir+'timing.json',JSON.stringify(readings,null,2))
+}
 }finally{await b.close()}

@@ -50,6 +50,15 @@ export function view(){
  const base=block(ghost,0x92d481,0,.07,0,.96,.04,.96),edge=block(ghost,0x93dbca,0,.38,0,.96,.65,.13)
  for(const o of [base,edge]){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.68}
  scene.add(ghost,structures)
+ const foe=actor('hollow'),night=actor('hollow'),ira=actor('ira'),nell=actor('nell')
+ const bowl=furnish('supper'),brace=furnish('window board'),debris=furnish('driftwood')
+ const flame=furnish('stove flame'),shoots=new T.Group()
+ for(let i=0;i<5;i++)block(shoots,0x84a03e,0,.24,i,.42,.48,.36,i)
+ shoots.position.set(28.5,0,17.5)
+ scene.add(foe,night,ira,nell,bowl,brace,debris,flame,shoots)
+ ira.position.set(23.5,0,18.5);nell.position.set(22.5,0,19.5)
+ bowl.position.set(21.5,.86,19.5);brace.position.set(24.5,.55,22.5);debris.position.set(24.6,.12,23.4)
+ flame.position.set(19.5,1,17.5)
  const marks=new T.Group();scene.add(marks)
  let markStamp=''
  let built='',stage=0
@@ -77,11 +86,27 @@ export function view(){
    }
   }
   const w=s.walk,k=w?w.t/w.duration:0,x=s.x+.5+(w?.u||0)*k,z=s.z+.5+(w?.v||0)*k
-  const a=s.work||s.run.action
+  const a=s.task||s.work||s.run.action
   const p=a?a.t/a.duration:undefined
   const clip=a?.clip||s.clip||({pickup:'take',eat:'eat',drink:'drink',attack:'attack',interact:'work',stagger:'hurt',death:'die'}[a?.kind]||a?.kind)||(s.walk?s.walk.run?'run':'walk':s.run.carry?'carry':'idle')
   player.position.set(x,0,z);player.rotation.y=s.run.yaw
-  player.userData.pose(clip,time,p,s.run.carry)
+  if(clip==='sleep'||clip==='sit'){
+   const bed=clip==='sleep',f=Math.min(1,p*5,(1-p)*5),ease=f*f*(3-2*f)
+   player.position.lerp(new T.Vector3(bed?25.5:19.5,.47,bed?18:19.5),ease)
+   player.rotation.y=bed?0:Math.PI/2
+   player.userData.pose(p<.2?(bed?'lie_down':'sit'):p>.8?(bed?'wake':'stand'):clip,time,p<.2?p*5:p>.8?(p-.8)*5:bed?p:1)
+  }else player.userData.pose(clip,time,p,s.run.carry)
+  const f=s.run.foe
+  foe.position.set(f.x+.5,0,f.z+.5);foe.rotation.y=f.yaw
+  foe.userData.pose(f.hp<=0?'down':f.hit?'stagger':f.attack>=0?'windup':f.speed?'approach':'idle',time,f.hp<=0?Math.min(1,f.down):f.hit?1-f.hit/.5:f.attack>=0?f.attack/1.7:undefined)
+  night.visible=s.minute>=900&&s.minute<1220&&!s.run.fixed
+  const phase=Math.min(1,(s.minute-900)/300)
+  night.position.set(22.5,0,28-5*phase)
+  night.rotation.y=Math.PI;night.userData.pose(phase>=1?'windup':phase>.85?'climb':'approach',time)
+  ira.visible=!!s.ira;nell.visible=!!s.nell;ira.userData.pose('idle',time);nell.userData.pose('idle',time)
+  bowl.visible=!!s.plate;brace.visible=s.run.fixed;debris.visible=!!s.shards;flame.visible=s.fuel>0
+  shoots.children.forEach((o,i)=>{o.visible=!!s.plots[i].crop;o.scale.y=.06+s.plots[i].growth*.005;o.position.y=o.scale.y/2})
+  pip.visible=true
   pip.userData.pose('idle',time)
   rig.follow(x,z)
   rig.check()
@@ -93,7 +118,7 @@ export function view(){
     ctx.fillStyle='#3b3428';ctx.fillRect(0,0,384,80)
     ctx.textAlign='center';ctx.fillStyle='#f9e4ae';ctx.font='bold 40px sans-serif'
     ctx.fillText(names[areas.indexOf(id)].toUpperCase(),192,55)
-    const label=new T.Mesh(new T.PlaneGeometry(3.15,.66),new T.MeshBasicMaterial({map:new T.CanvasTexture(sign)}))
+    const label=new T.Mesh(new T.PlaneGeometry(3.15,.66),new T.MeshBasicMaterial({map:Object.assign(new T.CanvasTexture(sign),{colorSpace:T.SRGBColorSpace})}))
     label.position.set(6.5,2.12,m.bounds[1]+.76);regions[id].add(label)}
    if(regions[id])regions[id].visible=visible
   }

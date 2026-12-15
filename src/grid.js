@@ -17,7 +17,8 @@ for(const [id,m] of Object.entries(t.regions))if(id!=='G'){
   if(!c.name)c.solid=true
  }
 }
-// Keep the aisle between the stove and exchange tray open.
+for(const x of [24,25]){const head=cells.get(key(x,17));delete head.name;head.solid=true;const c=cells.get(key(x,18));c.name=x===24?'cot':'bed'}
+ // Keep the aisle between the stove and exchange tray open.
 delete cells.get('20,19').name
 cells.get('19,20').name='stool'
 export const cell=(x,z)=>cells.get(key(x,z))
@@ -38,6 +39,8 @@ export function restore(previous){
    s.x=c.x;s.z=c.z
   }
  }
+ s.version=2
+ s.stamina??=100;s.wet??=0;s.fuel??=0;s.dayRate=t.dayRates.findLast(([day])=>day<=s.day)[1]
  s.progress??={};s.wood??=0;s.bandages??=1;s.stage=5;s.walk=null;s.preview=null
  return s
 }
@@ -46,11 +49,14 @@ export function aim(s,x,z){
 }
 export function facing(s){return cell(s.x+s.face[0],s.z+s.face[1])}
 export function move(s,dx,dz,run){
- if(s.work||s.walk||s.run.action||s.run.dead)return
+ if(s.task||s.work||s.walk||s.run.action||s.run.dead)return
  const [u,v]=direction(dx,dz),x=s.x+u,z=s.z+v
  aim(s,x,z)
  if(blocked(s,x,z)||u&&v&&(blocked(s,x,s.z)||blocked(s,s.x,z)))return
- const speed=run?t.movement.runTilesPerSec:t.movement.walkTilesPerSec
+ if(s.wound==='leg'||s.ill)run=false
+ const weight=(s.run.canister?6:s.run.carry?1:0)+s.wood*4+2*s.bag.parts
+ const ratio=weight/((s.satchel?42:28)*(s.wound==='arm'?.5:1))
+ const speed=(run?t.movement.runTilesPerSec:t.movement.walkTilesPerSec)*(ratio>.75?.6:ratio>.5?.8:1)*(s.wet>=75?.9:1)*(s.wound==='leg'?.75:1)
  s.walk={x,z,u,v,run,t:0,duration:Math.hypot(u,v)/speed}
 }
 export function walk(s,dt){

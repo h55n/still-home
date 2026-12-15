@@ -1,10 +1,15 @@
+import {voices} from './voices.js'
+import {hud} from './ui.js'
+import {life,interact,caption} from './household.js'
+import {sound,listen,cue} from './audio.js'
 import {jobs,processJob,startJob,prompt,deadlines,nextAt} from './missions.js'
 import {view} from './view.js'
 import {restore,blocked,walk,move,facing,aim,placement} from './grid.js'
 import {load,save} from './sim.js'
 import {tuning as t} from './config/tuning.ts'
 import './style.css'
-const game=view(),keys=new Set(),canvas=game.renderer.domElement
+const update=hud(),game=view(),keys=new Set(),canvas=game.renderer.domElement
+let voice
 let s=restore(load()),manual=false,last=performance.now(),elapsed=0
 const zoom=step=>game.rig.setZoom(game.rig.zoom()+step*t.projection.zoomStep)
 function travel(){
@@ -13,13 +18,20 @@ function travel(){
  if(dx||dz)move(s,dx,dz,keys.has('shift'))
 }
 function action(k,c=facing(s)){
+ if(s.run.dead)return
  if(!s.preview&&k==='tab'){s.selection=(s.selection||0)+1;s.alternate=!s.alternate}
- if(k==='e'&&!s.preview&&startJob(s,c))return
+ if(k==='e'&&!s.preview&&!s.task&&startJob(s,c)){
+  if(!manual&&s.work&&!s.progress[s.work.id]){
+   voice?.pause();voice=new Audio(voices[Number(s.work.id.slice(1))-1]);voice.volume=.65;voice.play().catch(()=>{})
+  }
+  return
+ }
+ if(!s.preview)interact(s,k,c)
  if(k==='escape')s.work=null
  if(k==='+'||k==='=')zoom(1)
  if(k==='-')zoom(-1)
  if(k==='k')save(s)
- if(k==='b')s.preview={kind:'fence',rotation:0}
+ if(k==='b'&&!s.task&&!s.work&&!s.run.action)s.preview={kind:'fence',rotation:0}
  if(k==='escape')s.preview=null
  if(s.preview){
   if(k==='r')s.preview.rotation+=Math.PI/2
@@ -32,7 +44,7 @@ function action(k,c=facing(s)){
    const [wood,metal,hp]=t.pieces[s.preview.kind]
    if((s.wood||0)>=wood&&s.bag.parts>=metal){
     s.wood=(s.wood||0)-wood;s.bag.parts-=metal
-    s.builds.push({...s.preview,x:p.x,z:p.z,hp});s.preview=null;save(s)
+    s.task={id:'build',clip:'place',t:0,duration:1.5,piece:{...s.preview,x:p.x,z:p.z,hp}};s.preview=null;save(s)
    }
   }
  }
@@ -41,27 +53,31 @@ window.onkeydown=e=>{
  const k=e.key.toLowerCase()
  if(['tab',' ','arrowup','arrowdown'].includes(k))e.preventDefault()
  if(e.repeat)return
- keys.add(k);action(k);travel()
+ sound(s);keys.add(k);action(k);travel()
 }
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>keys.clear()
 canvas.onwheel=e=>zoom(-Math.sign(e.deltaY))
 canvas.onclick=e=>{
+ sound(s)
  const [x,z]=game.rig.pick(e.offsetX/canvas.clientWidth,e.offsetY/canvas.clientHeight)
  if(Math.max(Math.abs(x-s.x),Math.abs(z-s.z))===1){aim(s,x,z);action('e')}
 }
 function simulate(dt){
  walk(s,dt);travel()
- const prior=s.work
+ const prior=s.work,task=s.task,a=s.run.action,beat=s.run.beat,hit=s.run.foe.hit,active=s.run.foe.active
+ life(s,dt)
+ if(!manual)cue(s,line=>{s.message=line;s.messageTime=3},a,hit,active,beat)
  deadlines(s);processJob(s,dt)
- if(prior&&!s.work)save(s)
+ if(prior&&!s.work||task&&!s.task||a!==s.run.action||beat!==s.run.beat)save(s)
  elapsed+=dt
  if(elapsed>=t.clock.autosaveSeconds){save(s);elapsed=0}
 }
 function step(dt){
  if(dt)simulate(dt)
- game.render(s,dt)
- const c=facing(s),line=s.messageTime>0?s.message:prompt(s,c)
+ game.render(s,dt);update(s,canvas)
+ if(!manual)listen(s,dt,!!s.walk,false)
+ const c=facing(s),line=s.messageTime>0?s.message:prompt(s,c)||caption(s,c)
  const ui=document.querySelector('#ui')
  ui.textContent=line||''
  if(c){
@@ -75,4 +91,4 @@ function frame(now){
 }
 step(0);document.querySelector('#drawing').remove()
 requestAnimationFrame(frame)
-if(location.hash==='#review')window.review={game,blocked,jobs,deadlines,nextAt,startJob,processJob,state:()=>s,step,simulate,action,freeze(){manual=true;keys.clear()},reset(){s=restore()}}
+if(location.hash==='#review')window.review={game,life,interact,blocked,jobs,deadlines,nextAt,startJob,processJob,state:()=>s,step,simulate,action,freeze(){manual=true;keys.clear()},reset(){s=restore()}}

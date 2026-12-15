@@ -1,3 +1,4 @@
+import {tuning} from './config/tuning.ts'
 import {buildings,condition,bulletin} from './valley.js'
 // One time source for live play, work, sleep and accelerated simulation.
 const clamp = (x, max=100) => Math.max(0, Math.min(max,x))
@@ -9,7 +10,7 @@ const empty = () => Object.fromEntries(names.map(k=>[k,0]))
 const count = bag => names.reduce((sum,k)=>sum+bag[k],0)
 const list = bag => names.filter(k=>bag[k]).map(k=>bag[k]+' '+supplies[k]).join(' · ') || 'Empty'
 const plot = () => ({crop:null,growth:0,soil:75,moisture:65,health:100})
-const inside = s => Math.abs(s.x)<6 && Math.abs(s.z)<4.5
+const inside = s => s.world ? s.x>18&&s.x<26&&s.z>16&&s.z<22 : Math.abs(s.x)<6 && Math.abs(s.z)<4.5
 const pressure = s => ({Gentle:0.6,Standard:1,Hard:1.35})[s.settings.difficulty] || 1
 const dayPart = s => s.minute>=360 && s.minute<1080
 const powered = s => s.power>0 && s.grid>0
@@ -101,8 +102,14 @@ function watch(s) {
   if(s.minute===420){
     r.fixed=r.failed=r.delivered=r.traded=s.ward=false
     r.fetched=r.canister
-    r.foe=watcher()
+    r.foe=watcher();if(s.world){r.foe.x=60;r.foe.z=23}
     s.nextNight=s.day
+  }
+  if(s.world){
+    if(s.minute===480)s.warning='White lights beyond the canopy'
+    if(s.minute===720)s.warning='The rafters are knocking'
+    if(s.minute===1140)s.warning='One hour to brace the roof'
+    if(s.minute===420){s.warning='';s.dayRate=tuning.dayRates.findLast(([day])=>day<=s.day)[1]}
   }
   if(s.minute===900){
     s.event='hollow'
@@ -117,6 +124,11 @@ function watch(s) {
     note(s,'The porch held.')
   }else{
     r.failed=s.breach=true
+    if(s.world){
+      const hit=s.builds.find(b=>b.hp>0)
+      if(hit)hit.hp--
+      s.damage=hit?.kind||'window board';s.shards=true
+    }
     s.roof=clamp(s.roof-32)
     s.water=Math.max(0,s.water-1)
     s.health=clamp(s.health-35)
@@ -150,7 +162,20 @@ function hourly(s,sleep) {
   s.warmth=clamp(s.warmth+(temp-(s.breach&&home?15:0)-s.warmth)*0.2)
   s.hunger=clamp(s.hunger-drain*2.35)
   s.thirst=clamp(s.thirst-pressure(s)*(s.run?1.5:100/48))
-  s.energy=clamp(s.energy+(sleep?11:-drain*(s.warmth<40?4:2.7)))
+  if(s.world){
+   const n=tuning.needs
+   s.wet=clamp(s.wet+(!home&&rain?n.soakPerHour:s.fuel>0?-n.firesideDryPerHour:-n.dryPerHour))
+   if(s.fuel>0){s.fuel--;if(home)s.warmth=clamp(s.warmth+8)}
+   s.cold=s.warmth<n.illBelow?(s.cold||0)+1:0
+   if(s.cold>=n.illHours)s.ill=true
+   s.well=s.warmth>n.wellAbove?(s.well||0)+1:0
+   if(s.well>=n.wellHours)s.ill=false
+   if(s.wound){
+    if(!s.treated)s.health=clamp(s.health-tuning.fight.wounds[s.wound][0])
+    else if(--s.healing<=0){s.wound=null;s.treated=false}
+   }
+  }
+  s.energy=clamp(s.energy+(sleep?11-(s.world&&s.warmth<40?3:0):-drain*(s.warmth<40?4:2.7)))
   s.morale=clamp(s.morale+(home?(comfort-60)/55+(s.radio?0.8:0):-0.45)-(s.energy<15?1:0))
   if(!s.run||s.health>0)
     s.health=clamp(s.health+(Math.min(s.energy,s.thirst,s.hunger,s.warmth)<15?-drain*3:(s.run ? .25 : 1)))
@@ -176,7 +201,7 @@ export function tick(s,minutes,sleep=false) {
     if(minutes<delta && s.minute+minutes<next){s.minute+=minutes;return}
     minutes-=delta
     s.minute=next
-    if(next===1440){s.minute=0;s.day++}
+    if(next===1440){s.minute=0;s.day++;if(s.world)s.dayRate=tuning.dayRates.findLast(([day])=>day<=s.day)[1]}
     hourly(s,sleep)
     if(s.run&&s.health<=0)return
   }
@@ -384,7 +409,8 @@ function validRun(r,day){
 function decode(raw) {
   try {
     const s=JSON.parse(raw)
-    if(!s || s.version!==1 || !validItem(s.day) || !s.day || !Number.isFinite(s.minute) || s.minute<0 || s.minute>=1440)return null
+    if(!s || ![1,2].includes(s.version) || !validItem(s.day) || !s.day || !Number.isFinite(s.minute) || s.minute<0 || s.minute>=1440)return null
+    if(s.version===2&&(!s.world||!s.progress||!Array.isArray(s.builds)||!Array.isArray(s.face)||!s.run||!Number.isFinite(s.stamina)))return null
     const baseline=fresh()
     // Preserve existing saves from before the thirty-day slice.
     if(!Object.hasOwn(s,'seen')){

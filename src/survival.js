@@ -98,7 +98,7 @@ export function command(s,id){
   const r=s.run, f=r.foe, kind=opt[1]
   if(id==='lamp'){r.lamp=!r.lamp;return true}
   const a=r.action={id,kind,t:0,duration:duration[kind]}
-  if(kind==='attack'&&f.hp>0&&distance(s,f)<3)r.yaw=Math.atan2(f.x-s.x,f.z-s.z)
+  if(kind==='attack'&&!s.world&&f.hp>0&&distance(s,f)<3)r.yaw=Math.atan2(f.x-s.x,f.z-s.z)
   if(kind==='sleep'||kind==='sit'){
     a.start=(s.day-1)*1440+s.minute
     a.until=kind==='sleep'?(dawn-s.minute+1440)%1440:(s.minute<1140?1140:1260)-s.minute
@@ -188,6 +188,7 @@ function clear(s,f,blocked){
 function strike(s,blocked){
   const r=s.run,f=r.foe
   if(!f.active||f.hp<=0||distance(s,f)>1.8||!clear(s,f,blocked))return
+  if(s.world&&((f.x-s.x)*s.face[0]+(f.z-s.z)*s.face[1])<=0)return
   f.hp--;f.hit=.5;f.speed=0;f.attack=-1;f.active=f.hp>0
 }
 
@@ -199,16 +200,22 @@ function pursue(s,dt,blocked){
   const d=distance(s,f)
   // The porch and occupied rooms give refuge. Keep the watcher where
   // it lost sight of the player so a return trip is still dangerous.
-  if(s.z<7||roomAt(s.x,s.z)||d>24){
+  if((s.world?s.x<48||s.x<58&&s.z<22&&s.z>15:s.z<7||roomAt(s.x,s.z))||d>24){
     f.active=false;f.attack=-1
     return
   }
-  if(Math.hypot(s.x-10,s.z-21)<9||d<6)f.active=true
+  if(Math.hypot(s.x-(s.world?60:10),s.z-(s.world?20:21))<9||d<6)f.active=true
   if(!f.active||f.hit>0)return
   if(f.attack>=0){
     const prev=f.attack
     f.attack+=dt
     if(prev<.4&&f.attack>=.4&&d<1.6&&clear(s,f,blocked)){
+      if(s.task?.id==='block'&&s.task.t>=.1&&s.task.t<=.45){f.attack=-1;f.hit=.5;return}
+      if(s.world){
+       s.task=s.work=s.walk=null
+       s.hits=(s.hits||0)+1
+       if(!(s.hits%2)&&!s.wound)s.wound=['arm','leg','torso'][(s.hits/2-1)%3]
+      }
       s.health=Math.max(0,s.health-22)
       r.action={kind:'stagger',id:'hurt',t:0,duration:duration.stagger}
     }
@@ -243,7 +250,7 @@ function frame(s,dt,blocked){
       const target=Math.round((a.start+a.until*progress)*1e6)/1e6
       tick(s,target-(s.day-1)*1440-s.minute,a.kind==='sleep')
     }else{
-      tick(s,dt*24/s.settings.length)
+      tick(s,dt*24/(s.dayRate||s.settings.length))
       const when=contact[a.kind]
       if(prev+1e-10<when&&a.t+1e-10>=when){
         if(a.kind==='attack')strike(s,blocked)
@@ -251,7 +258,7 @@ function frame(s,dt,blocked){
       }
     }
     if(a.t>=a.duration)r.action=null
-  }else tick(s,dt*24/s.settings.length)
+  }else tick(s,dt*24/(s.dayRate||s.settings.length))
   if(s.health>0)pursue(s,dt,blocked)
   if(s.health<=0)die(s)
 }
