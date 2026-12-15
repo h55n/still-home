@@ -38,7 +38,7 @@ export function restore(previous){
    s.x=c.x;s.z=c.z
   }
  }
- s.stage=5;s.walk=null;s.preview=null
+ s.progress??={};s.wood??=0;s.bandages??=1;s.stage=5;s.walk=null;s.preview=null
  return s
 }
 export function aim(s,x,z){
@@ -46,7 +46,7 @@ export function aim(s,x,z){
 }
 export function facing(s){return cell(s.x+s.face[0],s.z+s.face[1])}
 export function move(s,dx,dz,run){
- if(s.walk||s.run.action||s.run.dead)return
+ if(s.work||s.walk||s.run.action||s.run.dead)return
  const [u,v]=direction(dx,dz),x=s.x+u,z=s.z+v
  aim(s,x,z)
  if(blocked(s,x,z)||u&&v&&(blocked(s,x,s.z)||blocked(s,s.x,z)))return

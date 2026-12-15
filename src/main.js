@@ -1,5 +1,6 @@
+import {jobs,processJob,startJob,prompt,deadlines,nextAt} from './missions.js'
 import {view} from './view.js'
-import {restore,walk,move,facing,aim,placement} from './grid.js'
+import {restore,blocked,walk,move,facing,aim,placement} from './grid.js'
 import {load,save} from './sim.js'
 import {tuning as t} from './config/tuning.ts'
 import './style.css'
@@ -12,6 +13,9 @@ function travel(){
  if(dx||dz)move(s,dx,dz,keys.has('shift'))
 }
 function action(k,c=facing(s)){
+ if(!s.preview&&k==='tab'){s.selection=(s.selection||0)+1;s.alternate=!s.alternate}
+ if(k==='e'&&!s.preview&&startJob(s,c))return
+ if(k==='escape')s.work=null
  if(k==='+'||k==='=')zoom(1)
  if(k==='-')zoom(-1)
  if(k==='k')save(s)
@@ -48,12 +52,22 @@ canvas.onclick=e=>{
 }
 function simulate(dt){
  walk(s,dt);travel()
+ const prior=s.work
+ deadlines(s);processJob(s,dt)
+ if(prior&&!s.work)save(s)
  elapsed+=dt
  if(elapsed>=t.clock.autosaveSeconds){save(s);elapsed=0}
 }
 function step(dt){
  if(dt)simulate(dt)
  game.render(s,dt)
+ const c=facing(s),line=s.messageTime>0?s.message:prompt(s,c)
+ const ui=document.querySelector('#ui')
+ ui.textContent=line||''
+ if(c){
+  const [x,y]=game.project(c.x+.5,1.8,c.z+.5)
+  ui.style.left=canvas.offsetLeft+x+'px';ui.style.top=canvas.offsetTop+y+'px'
+ }
 }
 function frame(now){
  if(!manual&&!document.hidden)step(Math.min(.1,(now-last)/1000))
@@ -61,4 +75,4 @@ function frame(now){
 }
 step(0);document.querySelector('#drawing').remove()
 requestAnimationFrame(frame)
-if(location.hash==='#review')window.review={game,state:()=>s,step,simulate,action,freeze(){manual=true;keys.clear()},reset(){s=restore()}}
+if(location.hash==='#review')window.review={game,blocked,jobs,deadlines,nextAt,startJob,processJob,state:()=>s,step,simulate,action,freeze(){manual=true;keys.clear()},reset(){s=restore()}}

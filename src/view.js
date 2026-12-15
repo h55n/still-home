@@ -1,3 +1,4 @@
+import {jobs,eligible,nextAt} from './missions.js'
 import {placement,names,areas} from './grid.js'
 import {furnish} from './furnish.js'
 import * as T from 'three'
@@ -49,6 +50,8 @@ export function view(){
  const base=block(ghost,0x92d481,0,.07,0,.96,.04,.96),edge=block(ghost,0x93dbca,0,.38,0,.96,.65,.13)
  for(const o of [base,edge]){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.68}
  scene.add(ghost,structures)
+ const marks=new T.Group();scene.add(marks)
+ let markStamp=''
  let built='',stage=0
  let last='',time=0
  function render(s,dt=0){
@@ -74,9 +77,9 @@ export function view(){
    }
   }
   const w=s.walk,k=w?w.t/w.duration:0,x=s.x+.5+(w?.u||0)*k,z=s.z+.5+(w?.v||0)*k
-  const a=s.run.action
+  const a=s.work||s.run.action
   const p=a?a.t/a.duration:undefined
-  const clip=s.clip||({pickup:'take',eat:'eat',drink:'drink',attack:'attack',interact:'work',stagger:'hurt',death:'die'}[a?.kind]||a?.kind)||(s.walk?s.walk.run?'run':'walk':s.run.carry?'carry':'idle')
+  const clip=a?.clip||s.clip||({pickup:'take',eat:'eat',drink:'drink',attack:'attack',interact:'work',stagger:'hurt',death:'die'}[a?.kind]||a?.kind)||(s.walk?s.walk.run?'run':'walk':s.run.carry?'carry':'idle')
   player.position.set(x,0,z);player.rotation.y=s.run.yaw
   player.userData.pose(clip,time,p,s.run.carry)
   pip.userData.pose('idle',time)
@@ -93,6 +96,23 @@ export function view(){
     const label=new T.Mesh(new T.PlaneGeometry(3.15,.66),new T.MeshBasicMaterial({map:new T.CanvasTexture(sign)}))
     label.position.set(6.5,2.12,m.bounds[1]+.76);regions[id].add(label)}
    if(regions[id])regions[id].visible=visible
+  }
+  const stampJobs=JSON.stringify([s.day,s.progress,s.cart,s.builds.length,s.run.fixed])
+  if(markStamp!==stampJobs){
+   markStamp=stampJobs;marks.clear()
+   const rewards=['shortwave','cup','supper tray','bench brace','stove flame','seed jar','blanket','blanket','loaf','bench token','reeds','guest chair','filter','semaphore','plank','seed jar','chalk mark','relay','sack','cloth','visitor boots','ledger pin','train seal','flag','handset','blanket','call socket','cottage key']
+   for(const [i,m] of jobs.entries()){
+    const n=s.progress[m.id]||0
+    if(!n&&!eligible(s,m))continue
+    const c=nextAt(s,m)||m.stops[n===3?2:0]
+    if(!c)continue
+    if(n<0&&s.day>m.days[1]+1)continue
+    const obj=furnish(n<0?'driftwood':n===3?rewards[i]:n===2?'bench token':n===1?'call sheet':'warning pin')
+    obj.position.set(c.x+.73,n<0?.09:1.13,c.z+.59)
+    obj.scale.setScalar(n===3?.73:1)
+    marks.add(obj)
+    if(n>=0&&n<3)block(marks,n===0?0xf8c85d:0xc3e4da,c.x+.23,1.14,c.z+.67,.07,.32,.08)
+   }
   }
   const day=T.MathUtils.smoothstep(s.minute,310,420)*(1-T.MathUtils.smoothstep(s.minute,1060,1180))
   sun.intensity=.36+day*4.55;fill.intensity=.63+day*.59

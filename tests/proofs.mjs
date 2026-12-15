@@ -13,7 +13,7 @@ await page.waitForFunction(()=>!!window.review,null,{timeout:12000})
 await page.evaluate(()=>{review.freeze?.();window.g=review.game;window.s=review.state()})
 const shot=async(name,fn,arg)=>{
  if(fn)await page.evaluate(fn,arg)
- if(['placement','missions','loop'].includes(process.argv[2])){
+ if(['placement','missions','loop'].includes(process.argv[2])&&!/^M0[134]-0/.test(name)){
   const raw=await page.evaluate(()=>{review.step(0);return g.renderer.domElement.toDataURL('image/jpeg',.89).split(',')[1]})
   fs.writeFileSync(dir+name+'.jpg',Buffer.from(raw,'base64'));return
  }
@@ -32,5 +32,47 @@ if(process.argv[2]==='placement'){
   await shot('stage-'+i+'-detail',()=>{g.grid.visible=false;g.rig.setZoom(1.5)})
  }
  await shot('preview',()=>{s.x=23;s.z=23;s.face=[1,0];review.action('b')})
+}
+if(process.argv[2]==='missions'){
+ const index=[]
+ for(let i=0;i<28;i++){
+  const m=await page.evaluate(i=>{
+   review.reset();window.s=review.state()
+   const m=review.jobs[i];s.day=m.days[0];s.wood=3;s.bag.parts=2;s.plots[2].growth=100
+   if(i===8)s.run.carry='water'
+   if(i===27)s.run.fixed=true
+   if(m.after)s.progress[m.after]=3
+   return m
+  },i)
+  for(let n=0;n<4;n++){
+   const title=n?m.steps[n-1]:m.cue
+   await shot(m.id+'-'+n,([i,n])=>{
+    const m=review.jobs[i],c=review.nextAt(s,m)
+    if(n===0||c){
+     const [dx,dz]=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[-1,1],[1,-1]].find(([x,z])=>!review.blocked(s,c.x+x,c.z+z))
+     s.x=c.x+dx;s.z=c.z+dz;s.face=[-dx,-dz];s.run.yaw=Math.atan2(...s.face)
+    }
+    if(n){
+     s.selection=i>=18&&i<=20&&n===1?i-18:0
+     if(!review.startJob(s,c))throw Error(m.id+' '+n+' '+s.message)
+     review.processJob(s,1.5)
+     if(s.progress[m.id]!==n)throw Error(m.id+' '+s.message)
+    }
+   },[i,n])
+   index.push('**'+m.id+' · '+m.title+' · '+title+'**  \n!['+m.id+']('+m.id+'-'+n+'.jpg)')
+  }
+ }
+ await shot('failure',()=>{review.reset();window.s=review.state();s.day=3;s.minute=1200;s.progress.M04=1;s.x=24;s.z=20;review.deadlines(s);if(s.progress.M04!==-1)throw Error('expiry')})
+ for(const order of [[0,2,3],[0,1]]){
+  await shot('route-'+order.join('-'),ids=>{
+   review.reset();window.s=review.state()
+   for(const i of ids)for(let j=0;j<3;j++){
+    const c=review.nextAt(s,review.jobs[i]);s.x=c.x;s.z=c.z+1
+    review.startJob(s,c);review.processJob(s,2)
+   }
+   s.x=22;s.z=21
+  },order)
+ }
+ fs.writeFileSync(dir+'stages.md',index.join('\n\n'))
 }
 }finally{await b.close()}

@@ -1,2 +1,2 @@
 @font-face{font-family:Plex;src:url('../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2') format('woff2');font-weight:100 700;font-display:swap}
-body{height:100vh;display:grid;place-items:center;background:#121519;color:#f6ecd6;font:14px Plex,sans-serif;font-variant-numeric:tabular-nums}#ui{position:absolute;pointer-events:none}
+body{height:100vh;display:grid;place-items:center;background:#121519;color:#f6ecd6;font:14px Plex,sans-serif;font-variant-numeric:tabular-nums}#ui{position:absolute;pointer-events:none}#ui:not(:empty){transform:translate(-50%,-100%);padding:5px 9px;background:#1c221de6;border-left:2px solid #e8b864;color:#fff2d3;max-width:240px}
