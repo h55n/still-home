@@ -9,7 +9,8 @@ $bundle = 'Still-Home-Alder-Vale.zip'
 Compress-Archive -LiteralPath $files -DestinationPath $bundle -Force
 $archive = [System.IO.Compression.ZipFile]::Open((Join-Path $PSScriptRoot $bundle), 'Update')
 try {
-  foreach ($shot in Get-ChildItem -LiteralPath 'screenshots/gates' -Recurse -File) {
+  $evidence = 'screenshots/gates','screenshots/v5','screenshots/play' | Where-Object { Test-Path -LiteralPath $_ -PathType Container }
+  foreach ($shot in ($evidence | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -File })) {
     $name = [IO.Path]::GetRelativePath($PSScriptRoot,$shot.FullName).Replace('\','/')
     [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$shot.FullName,$name)
   }

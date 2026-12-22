@@ -1,6 +1,18 @@
 node_modules/
 boards/
+reference/
 build/
 *.zip
 *.webm
 .qa/
+
+# Local references, playtest evidence and machine settings
+/screenshots/
+/still-home-codex-package/
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db
