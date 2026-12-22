@@ -1,3 +1,4 @@
+import {validPickup} from './pickupState.js'
 import {tuning} from './config/tuning.ts'
 import {buildings,condition,bulletin} from './valley.js'
 // One time source for live play, work, sleep and accelerated simulation.
@@ -135,7 +136,7 @@ function watch(s) {
     s.roof=clamp(s.roof-32)
     s.water=Math.max(0,s.water-1)
     s.health=clamp(s.health-35)
-    note(s,'The roof split. A bottle shattered.')
+    note(s,'The roof split. The window shattered.')
   }
 }
 export function watcher(){
@@ -418,6 +419,14 @@ function decode(raw) {
       if(s.world!==2||!s.face.every(v=>[-1,0,1].includes(v))||s.face.length!==2)return null
       if(s.builds.some(p=>!p||!Object.hasOwn(tuning.pieces,p.kind)||![p.x,p.z,p.rotation,p.hp].every(Number.isFinite)))return null
       if(s.drops&&(!Array.isArray(s.drops)||s.drops.some(d=>!d||!['food','water','wood','part'].includes(d.item))))return null
+      if(s.convoy&&(typeof s.convoy!=='object'||Object.entries(s.convoy).some(([day,n])=>!/^([1-9]|[12][0-9]|30)$/.test(day)||![-1,1,2].includes(n))))return null
+      if(s.convoy?.[s.day]===1&&!Number.isFinite(s.rescueUntil))return null
+      if(!validPickup(s.pickup)||s.pickup?.inside&&s.haul)return null
+      if(s.north&&Object.entries(s.north).some(([id,r])=>!/^N0[1-5]$/.test(id)||!r||![-1,1,2,3].includes(r.stage)||![r.day,r.deadline,r.wins].every(Number.isFinite)))return null
+      const h=s.haul
+      if(h&&(!['F01','F02'].includes(h.id)||!['walk','wait','drive','arrived'].includes(h.phase)))return null
+      if(h&&['drive','arrived'].includes(h.phase)&&(!Number.isInteger(h.car)||h.car<0||h.car>5||
+        ![h.x,h.speed,h.remaining].every(Number.isFinite)||h.x<22.5||h.x>(h.id==='F01'?38.5:54.5)))return null
       if(s.work&&!tuning.missions.some(m=>m.id===s.work.id))return null
       if(s.task&&(!Number.isFinite(s.task.duration)||!Number.isFinite(s.task.t)))return null
       if(Object.values(s.progress).some(n=>![-1,0,1,2,3].includes(n)))return null
@@ -466,3 +475,17 @@ export function load(){
   } catch {return null}
 }
 
+
+// Manual snapshots are separate from the rolling primary and recovery slots.
+export function checkpoint(index,state){
+ if(![1,2,3].includes(index))return null
+ try{
+  const key=slot+'.checkpoint.'+index
+  if(state){
+   const raw=JSON.stringify(state)
+   if(!decode(raw))return null
+   localStorage.setItem(key,raw)
+  }
+  return decode(localStorage.getItem(key))
+ }catch{return null}
+}

@@ -1,5 +1,7 @@
+import {finishCall} from './convoy.js'
+import {finishExpedition} from './outlands.js'
 import {tuning as t} from './config/tuning.ts'
-import {command,hint,advance} from './survival.js'
+import {command,hint,advance,portions} from './survival.js'
 import {tick} from './sim.js'
 import {loadRatio,blocked,facing,key,cell,placement} from './grid.js'
 import {message} from './missions.js'
@@ -17,7 +19,19 @@ export function caption(s,c){
   return s.preview.kind+' · '+t.pieces[s.preview.kind][0]+' wood, '+t.pieces[s.preview.kind][1]+' fittings · '+(!p.supporting?'wrong surface':!p.clear?'occupied':'Enter to place')+' · Tab to change'
  }
  if(!c)return ''
+ if(c.tile==='p'&&c.id==='G'){
+  const id=site(c),plot=s.plots[c.z-17],verb=hint(s,id)
+  if(id==='plot4'&&!s.greenhouse)return (verb?'E · ':'')+'Restore greenhouse · 3 fittings'
+  if(verb?.startsWith('Plant'))return 'E · '+verb+' · Tab changes seed'
+  const plant=plot.crop?plot.crop+' '+Math.floor(plot.growth)+'% · Soil moisture '+Math.round(plot.moisture)+'%':'No seeds · Search the orchard'
+  return verb?'E · '+verb+' · '+plant:plant
+ }
+ if(c.name==='workbench'&&s.shards&&s.run.fixed)return 'E · Sweep up broken glass'
+ if(c.name==='water pump'&&s.run.canister)return 'Take the can to the cistern at Wren'
  if(s.drops.some(d=>d.x===c.x&&d.z===c.z))return 'Q · Pick up'
+ if(c.name==='cistern'&&s.water>=s.capacity)return 'Cistern full · Use the sink first'
+ if(c.name==='shelf')return s.searched[key(c.x,c.z)]===s.day?'Searched · Check tomorrow':'E · Search shelf'
+ if(c.tile==='t'||c.name==='pallet')return 'E · Gather wood'
  if(s.run.carry&&!c.name&&!blocked(s,c.x,c.z))return 'Q · Set down'
  if(c.name==='stove')return 'E · Cook '+recipe(s)+' / Tab · Recipe'
  if(c.name==='cabinet')return 'E · Circuit / Q · Store or retrieve'
@@ -38,6 +52,7 @@ function combat(s,verb){
 export function interact(s,k,c=facing(s)){
  const r=s.run
  if(r.action||s.task||s.walk||s.work||r.dead)return
+ if(k==='tab'&&c?.id==='G'&&c.tile==='p'){s.seedChoice=(s.seedChoice||0)+1;return}
  if(k==='l')return command(s,'lamp')
  if(k==='tab'&&c?.name==='stove'){s.recipeIndex=(s.recipeIndex||0)+1;return}
  const verb=({' ':'swing',f:'block',v:'shove',t:'throw'})[k]
@@ -55,9 +70,10 @@ export function interact(s,k,c=facing(s)){
   }
   if(c.name==='stove'&&s.wood)return task(s,'fire','work',1.5)
   if(!r.carry&&c.name==='sink'&&s.water)return task(s,'wash','work',1.5)
-  if(r.carry)return command(s,'use')
+  if(r.carry&&c.name!=='cistern')return command(s,'use')
  }
  if(c.name==='notice'||c.name==='letter')return task(s,'read','read',2)
+ if(c.name==='cistern'&&s.water>=s.capacity)return message(s,'Cistern full · Use the sink first')
  if(c.name==='stove'){
   const name=recipe(s),[veg,water,flour,jars,tea,power,minutes]=t.recipes[name]
   if(name==='loaf'&&!s.recipe)return message(s,'Find the recipe at Flour Row')
@@ -77,15 +93,17 @@ export function interact(s,k,c=facing(s)){
  message(s,({bench:r.fixed?'The brace is sound':'One fitting before 20:00',bed:'Sleep after 18:00',sofa:'It’s time for bed',sink:'Bring water from Vale Oil',tank:'Bring a full can',trade:'One trade each day',pantry:'No produce or hands full',pump:'Pump refills at dawn'})[id]||'Nothing to use here')
 }
 function finish(s,a){
+ if(a.id==='rescue')return finishCall(s,a)
+ if(a.id==='expedition')return finishExpedition(s,a)
  const r=s.run
  switch(a.id){
   case 'drop':
-   s.drops.push({x:a.x,z:a.z,item:r.carry,canister:r.canister})
+   s.drops.push({x:a.x,z:a.z,item:r.carry,canister:r.canister,portions:portions(r)})
    r.carry='';r.canister=false;break
   case 'recover':{
    const d=s.drops.splice(a.loose,1)[0]
    if(d.item==='wood')s.wood++
-   else {r.carry=d.item;r.canister=!!d.canister}
+   else {r.carry=d.item;r.canister=!!d.canister;r.portions=portions(d)}
    break
   }
   case 'build':

@@ -6,10 +6,10 @@ export const stories = [
     "steps": [
       "turn knob",
       "needle settles",
-      "Ira names the pump"
+      "listen for the pump location"
     ],
-    "reward": "daily call in kitchen",
-    "failure": "miss first call, paper forecast at gate",
+    "reward": "J · Choose water or a fitting",
+    "failure": "The pump call was missed",
     "cue": "dial ticks"
   },
   {
@@ -17,12 +17,12 @@ export const stories = [
     "title": "Three cups",
     "problem": "The tap coughs air",
     "steps": [
-      "lift can",
-      "evade watcher",
-      "pour at G"
+      "Fill the can",
+      "Leave the forecourt",
+      "Pour into the cistern"
     ],
     "reward": "three portions at sink",
-    "failure": "drink en route and lose the delivery until dawn",
+    "failure": "No delivery before the deadline",
     "cue": "Ira says “Under the canopy”"
   },
   {
@@ -30,12 +30,12 @@ export const stories = [
     "title": "The price of brass",
     "problem": "The loose joint needs a fitting",
     "steps": [
-      "leave ration",
-      "take fitting",
-      "tray bears food"
+      "Trade a ration for brass",
+      "Take the fitting",
+      "Pack the fitting"
     ],
     "reward": "one fitting for the bench",
-    "failure": "keep supper, collect at I instead",
+    "failure": "No fitting from the tray",
     "cue": "tray rattles"
   },
   {
@@ -43,12 +43,12 @@ export const stories = [
     "title": "Before eight",
     "problem": "A rafter is slipping over the bed",
     "steps": [
-      "seat fitting",
-      "lift brace",
-      "lamp steadies"
+      "Spend a fitting before 20:00",
+      "Lift the brace",
+      "Secure the roof"
     ],
     "reward": "bedroom sealed for one watch",
-    "failure": "20:00 breach, water lost and crack remains",
+    "failure": "The roof repair was missed",
     "cue": "red pilot flickers"
   },
   {
@@ -56,12 +56,12 @@ export const stories = [
     "title": "A dry place",
     "problem": "Damp blankets cost sleep",
     "steps": [
-      "clear flue",
-      "dry fuel",
-      "flame catches"
+      "Clear the flue",
+      "Dry the kindling",
+      "Light the fire"
     ],
-    "reward": "working drying rail",
-    "failure": "wet kindling smokes, dry at porch tomorrow",
+    "reward": "Two hours of fuel · Clothes drying",
+    "failure": "No fire from the flue",
     "cue": "Pip avoids hearth"
   },
   {
@@ -69,12 +69,12 @@ export const stories = [
     "title": "The first green",
     "problem": "Fresh produce is running out",
     "steps": [
-      "sow",
-      "shoots rise",
-      "harvest"
+      "Start a crop in bed three",
+      "Tend the crop",
+      "Harvest the row"
     ],
     "reward": "larder gains crop and seeds",
-    "failure": "withered row gives reduced yield",
+    "failure": "The row stays in the garden",
     "cue": "packet pokes from soil"
   },
   {
@@ -82,12 +82,12 @@ export const stories = [
     "title": "Leave a light",
     "problem": "Visitors pass in darkness",
     "steps": [
-      "restore power",
-      "turn lamp on",
-      "tie linen at door"
+      "Restore the porch circuit",
+      "Turn on the porch lamp",
+      "Tie linen at the door"
     ],
     "reward": "guest route marked",
-    "failure": "Ira leaves linen outdoors",
+    "failure": "The guest route stayed dark",
     "cue": "Ira asks for a lit step"
   },
   {
@@ -95,9 +95,9 @@ export const stories = [
     "title": "The yellow door",
     "problem": "Ira cannot carry the bedding",
     "steps": [
-      "free latch",
-      "carry roll",
-      "dress spare bed"
+      "Free the chest latch",
+      "Collect the bedroll",
+      "Dress Ira’s cot"
     ],
     "reward": "Ira visits and uses cot",
     "failure": "closed shutters, no guest this week",
@@ -108,12 +108,12 @@ export const stories = [
     "title": "Heel for Kit",
     "problem": "Nell has no clean mixing water",
     "steps": [
-      "deliver bottle",
-      "open tin",
-      "bring recipe home"
+      "Deliver a bottle from the sink",
+      "Collect the recipe",
+      "Learn to bake bread"
     ],
     "reward": "range can bake loaf",
-    "failure": "bakery closes, note remains on sill",
+    "failure": "No bread recipe",
     "cue": "steam stops"
   },
   {
@@ -121,9 +121,9 @@ export const stories = [
     "title": "The spare",
     "problem": "Trading food every night is costly",
     "steps": [
-      "open office",
-      "lift fitting",
-      "stow it"
+      "Open the parts crate",
+      "Collect the spare",
+      "Store the fitting"
     ],
     "reward": "bench stock without trade",
     "failure": "watcher interrupts, crate waits",
@@ -134,12 +134,12 @@ export const stories = [
     "title": "Under the road",
     "problem": "Runoff floods the south path",
     "steps": [
-      "lift grate",
-      "pull reeds",
-      "ditch runs"
+      "Lift the grate",
+      "Pull the reeds",
+      "Flush the ditch"
     ],
-    "reward": "south short route from porch",
-    "failure": "walk the longer west verge",
+    "reward": "Ditch clear · Clothes dry and cleaned",
+    "failure": "The grate stayed blocked",
     "cue": "water backs up"
   },
   {
@@ -147,12 +147,12 @@ export const stories = [
     "title": "A chair kept",
     "problem": "Nobody knows who made it back",
     "steps": [
-      "find names",
-      "mark places",
-      "bring chair home"
+      "Find the guest book",
+      "Mark the missing names",
+      "Set a place for Ira"
     ],
-    "reward": "second place for a guest",
-    "failure": "empty hook marks missed visit",
+    "reward": "A place for Ira · Morale restored",
+    "failure": "The spare place stayed empty",
     "cue": "bell rings twice"
   },
   {
@@ -160,11 +160,11 @@ export const stories = [
     "title": "The closed shop",
     "problem": "Grit clogs the kitchen strainer",
     "steps": [
-      "open grille",
-      "rinse mesh",
-      "fit at sink"
+      "Open the filter case",
+      "Rinse the mesh",
+      "Fit the pond filter"
     ],
-    "reward": "sink accepts pond water for washing",
+    "reward": "Collect pond water at the gauge",
     "failure": "tap stays potable only",
     "cue": "Nell points east"
   },
@@ -173,11 +173,11 @@ export const stories = [
     "title": "Red arm",
     "problem": "The freight road is blocked",
     "steps": [
-      "clear track",
-      "pull lever",
-      "gate rises"
+      "Clear the crossing",
+      "Pull the signal lever",
+      "Raise the freight gate"
     ],
-    "reward": "cart can reach home",
+    "reward": "Dispatch board unlocked at Stone Loop",
     "failure": "carry by foot round the barrier",
     "cue": "crossing bell sticks"
   },
@@ -186,12 +186,12 @@ export const stories = [
     "title": "Three lengths",
     "problem": "No wood for the spare room",
     "steps": [
-      "unbind",
-      "load planks",
-      "stack by bench"
+      "Untie the timber",
+      "Load three planks",
+      "Stack the planks"
     ],
     "reward": "three usable planks",
-    "failure": "stack soaks, dry before use",
+    "failure": "The planks never reached Wren",
     "cue": "torn freight label"
   },
   {
@@ -199,9 +199,9 @@ export const stories = [
     "title": "Last seed",
     "problem": "Frost threatens the last seed",
     "steps": [
-      "pick dry pods",
-      "hang",
-      "shake into jar"
+      "Pick dry pods",
+      "Bundle the pods",
+      "Save the seeds"
     ],
     "reward": "two seeds at home",
     "failure": "empty pods, rely on saved seed",
@@ -212,12 +212,12 @@ export const stories = [
     "title": "Water mark",
     "problem": "The bridge is flooding",
     "steps": [
-      "scrub scale",
-      "read notch",
-      "chalk high line on cistern"
+      "Clean the gauge",
+      "Read the high mark",
+      "Expand the cistern"
     ],
-    "reward": "advance flood indication",
-    "failure": "the first crossing costs a detour",
+    "reward": "Wren now holds 24 portions",
+    "failure": "The cistern stayed unchanged",
     "cue": "ring on gauge"
   },
   {
@@ -225,12 +225,12 @@ export const stories = [
     "title": "Keep the wire",
     "problem": "The upper line is silent",
     "steps": [
-      "bring fitting",
-      "seat relay",
-      "tune home set"
+      "Spend one fitting on the relay",
+      "Seat the relay",
+      "Tune the pass frequency"
     ],
-    "reward": "high pass reports at home",
-    "failure": "static, runner carries news",
+    "reward": "Pass radio online · Battery charged",
+    "failure": "The relay stayed silent",
     "cue": "three broken tones"
   },
   {
@@ -238,12 +238,12 @@ export const stories = [
     "title": "One load north",
     "problem": "The only cart can save one load",
     "steps": [
-      "hang tag",
-      "roll to A",
-      "return with grain"
+      "Send cart for flour",
+      "Load the grain",
+      "Store the flour"
     ],
     "reward": "flour bin gains one sack",
-    "failure": "cart stranded, empty bin",
+    "failure": "The grain was lost",
     "cue": "north tag"
   },
   {
@@ -251,9 +251,9 @@ export const stories = [
     "title": "One load east",
     "problem": "The shop needs the only cart",
     "steps": [
-      "hang tag",
-      "roll to J",
-      "return with cloth"
+      "Send cart for bandages",
+      "Load clean cloth",
+      "Cut a bandage"
     ],
     "reward": "one bandage in chest",
     "failure": "wet cloth stays at store",
@@ -264,9 +264,9 @@ export const stories = [
     "title": "One load west",
     "problem": "Ira needs the only cart",
     "steps": [
-      "hang tag",
-      "roll to F",
-      "escort Ira"
+      "Send cart for Ira",
+      "Help Ira aboard",
+      "Help Ira settle in"
     ],
     "reward": "Ira occupies spare room",
     "failure": "Ira stays west, bed empty",
@@ -277,12 +277,12 @@ export const stories = [
     "title": "The missing page",
     "problem": "The last evacuation count is wrong",
     "steps": [
-      "lift page",
-      "compare names",
-      "pin at G"
+      "Lift the ledger page",
+      "Compare the names",
+      "Pin the missing names"
     ],
-    "reward": "radio shelf displays omitted addresses",
-    "failure": "copy lost, empty pinholes remain",
+    "reward": "Missing names confirmed",
+    "failure": "The list was lost",
     "cue": "loose page under bell"
   },
   {
@@ -290,12 +290,12 @@ export const stories = [
     "title": "No last train",
     "problem": "The last service never ran",
     "steps": [
-      "turn paper",
-      "compare seal",
-      "hang at G"
+      "Retrieve the train order",
+      "Check the seal",
+      "Post the cancellation"
     ],
-    "reward": "home wall shows the cancelled train",
-    "failure": "paper tears, only a spoken clue",
+    "reward": "Train cancellation confirmed",
+    "failure": "The train order was lost",
     "cue": "date scratched out"
   },
   {
@@ -303,11 +303,11 @@ export const stories = [
     "title": "High water road",
     "problem": "The upper road may still pass",
     "steps": [
-      "raise marker",
-      "check span",
-      "hang flag at home"
+      "Raise the pass marker",
+      "Inspect the span",
+      "Hang the route flag"
     ],
-    "reward": "upper exit confirmed",
+    "reward": "Upper road confirmed · Gather two reports",
     "failure": "road stays unverified, local refuge only",
     "cue": "white cloth on post"
   },
@@ -316,9 +316,9 @@ export const stories = [
     "title": "Answering station",
     "problem": "Valley calls went unanswered",
     "steps": [
-      "read dates",
-      "speak names",
-      "handset clicks back"
+      "Check the call sheet",
+      "Read the names aloud",
+      "Invite Nell to Wren"
     ],
     "reward": "Nell joins the home watch",
     "failure": "a silent second chair",
@@ -329,12 +329,12 @@ export const stories = [
     "title": "Room for two",
     "problem": "There is only one safe sleeping place",
     "steps": [
-      "lay boards",
-      "fit blanket",
-      "unfold cot"
+      "Use two planks on the cot",
+      "Fit the blanket",
+      "Unfold the cot"
     ],
     "reward": "second sleeper sheltered",
-    "failure": "guest returns to hall",
+    "failure": "The second cot stayed folded",
     "cue": "guest knocks at dusk"
   },
   {
@@ -342,9 +342,9 @@ export const stories = [
     "title": "The final call",
     "problem": "The valley still waits for the train",
     "steps": [
-      "read warning",
-      "select local or pass socket",
-      "send call"
+      "Read the line warning",
+      "Choose a signal",
+      "Send the call"
     ],
     "reward": "home receiver carries the chosen route",
     "failure": "silence leaves households separate",
@@ -355,9 +355,9 @@ export const stories = [
     "title": "Leave the key",
     "problem": "One lit house cannot guide both roads",
     "steps": [
-      "hang key inside or outside",
-      "tend brace",
-      "face dawn"
+      "Choose where to hang the key",
+      "Inspect the brace",
+      "Confirm the key placement"
     ],
     "reward": "door state sets the last image",
     "failure": "unhung key stays with survivor",

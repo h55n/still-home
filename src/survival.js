@@ -6,6 +6,21 @@ const duration={pickup:1.3,interact:1.5,sit:5,sleep:10,eat:2,drink:2,attack:.85,
 const contact={pickup:.715,interact:.9,eat:1.6,drink:1.6,attack:.4}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 
+export function portions(r){
+ return r.canister?(Number.isInteger(r.portions)&&r.portions>=1&&r.portions<=3?r.portions:3):0
+}
+export function fillCan(s){
+ const r=s.run
+ r.fetched=r.canister=true;r.carry='water';r.portions=3
+ s.energy=Math.max(0,s.energy-6)
+}
+export function pourCan(s){
+ const r=s.run,n=Math.max(0,Math.min(portions(r),s.capacity-s.water))
+ if(!n)return 0
+ s.water+=n;r.portions=portions(r)-n;r.delivered=true
+ if(!r.portions){r.canister=false;r.carry=''}
+ return n
+}
 export function newRun(){
   const s=fresh()
   s.minute=dawn
@@ -31,7 +46,8 @@ function gardenWork(s,id){
   const p=s.plots[Number(id.at(-1))]
   if(!p)return
   const choices=actions(s,id).filter(a=>!a.disabled)
-  return choices.find(a=>/^(Plant|Restore|Harvest)/.test(a.label)) ||
+  const seeds=choices.filter(a=>a.label.startsWith('Plant '))
+  return seeds[(s.seedChoice||0)%seeds.length]||choices.find(a=>/^(Restore|Harvest)/.test(a.label)) ||
     choices.find(a=>a.label==='Water soil'&&p.moisture<60) ||
     choices.find(a=>a.label==='Enrich soil')
 }
@@ -51,7 +67,7 @@ function option(s,id){
       if(!c&&!r.fetched)return ['Fill canister','pickup']
       break
     case 'tank':
-      if(r.canister&&s.water<s.capacity)return ['Pour into tank','interact']
+      if(r.canister&&s.water<s.capacity)return ['Pour '+Math.min(portions(r),s.capacity-s.water)+' into cistern','interact']
       break
     case 'sink':
       if(!c&&s.water>0)return ['Fill bottle','pickup']
@@ -74,7 +90,7 @@ function option(s,id){
       if(s.minute>=dawn&&s.minute<1260)return [s.minute<1140?'Sit until dusk':'Sit until night','sit']
       break
     case 'use':
-      if(c==='water')return [r.canister?'Drink canister':'Drink','drink']
+      if(c==='water')return [r.canister?'Drink one portion':'Drink','drink']
       if(c==='food')return ['Eat','eat']
       if(c==='part')return ['Stow fitting','interact']
       break
@@ -118,12 +134,10 @@ function apply(s,id){
       r.traded=true;r.carry='part'
       break
     case 'tank':
-      s.water=Math.min(s.capacity,s.water+3)
-      r.delivered=true;r.canister=false;r.carry=''
+      pourCan(s)
       break
     case 'pump':
-      r.fetched=r.canister=true;r.carry='water'
-      s.energy=Math.max(0,s.energy-6)
+      fillCan(s)
       break
     case 'sink':
       if(!s.water)return
@@ -142,6 +156,7 @@ function apply(s,id){
       break
     case 'use':
       if(r.carry==='water')s.thirst=Math.min(100,s.thirst+50)
+      if(r.canister&&portions(r)>1){r.portions=portions(r)-1;break}
       if(r.carry==='food')s.hunger=Math.min(100,s.hunger+40)
       if(r.carry==='part')s.bag.parts++
       r.canister=false;r.carry=''
@@ -200,11 +215,19 @@ function pursue(s,dt,blocked){
   const d=distance(s,f)
   // The porch and occupied rooms give refuge. Keep the watcher where
   // it lost sight of the player so a return trip is still dangerous.
-  if((s.world?s.x<48||s.x<58&&s.z<22&&s.z>15:s.z<7||roomAt(s.x,s.z))||d>24){
+  const hunted=s.convoy?.[s.day]===1
+  const refuge=s.x>=18&&s.x<=26&&s.z>=16&&s.z<=22
+  if((hunted?refuge:s.world?s.x<48||s.x<58&&s.z<22&&s.z>15:s.z<7||roomAt(s.x,s.z))||d>24){
     f.active=false;f.attack=-1
     return
   }
-  if(Math.hypot(s.x-(s.world?60:10),s.z-(s.world?20:21))<9||d<6)f.active=true
+  // A slow approach with the hand lamp off buys time. The heavy can
+  // rattles on the way out, so the player still has to plan an exit.
+  const quiet=s.world&&!r.lamp&&!s.walk?.run&&!r.canister
+  if(!f.active){
+    const nearPump=Math.hypot(s.x-(s.world?60:10),s.z-(s.world?20:21))<9
+    if(hunted?d<8:quiet ? d<2.25 : nearPump||d<6)f.active=true
+  }
   if(!f.active||f.hit>0)return
   if(f.attack>=0){
     const prev=f.attack
@@ -259,7 +282,7 @@ function frame(s,dt,blocked){
     }
     if(a.t>=a.duration)r.action=null
   }else tick(s,dt*24/(s.dayRate||s.settings.length))
-  if(s.health>0)pursue(s,dt,blocked)
+  if(s.health>0&&!s.pickup?.inside&&!['drive','arrived'].includes(s.haul?.phase))pursue(s,dt,blocked)
   if(s.health<=0)die(s)
 }
 

@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tests/sim.mjs && node tests/grid.mjs && node tests/watch.mjs",
+    "test": "node tests/sim.mjs && node tests/grid.mjs && node tests/watch.mjs && node tests/missions.mjs && node tests/north.mjs && node tests/convoy.mjs",
     "verify": "npm run build && npm test && node tests/render.mjs && node tests/day.mjs",
     "record": "node tests/day.mjs"
   },

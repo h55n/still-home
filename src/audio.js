@@ -101,11 +101,36 @@ function radioNote(pan) {
   }
   bar++
 }
-export function listen(s,dt,walking,paused) {
+// Two moving stereo beds, shared across vehicles rather than per-truck audio graphs.
+const motors=[]
+function passing(s,cars,yaw,sheltered,paused){
+ if(!cars)return
+ const bearing=yaw*Math.PI/180
+ const near=cars.map(car=>{
+  const dx=car.position.x-s.x-.5,dz=car.position.z-s.z-.5
+  return {dx,dz,d:Math.hypot(dx,dz),v:car.userData.speed}
+ }).sort((a,b)=>a.d-b.d)
+ for(let i=0;i<2;i++){
+  if(!motors[i]){
+   const pan=ctx.createStereoPanner(),level=gain(pan),engine=ctx.createOscillator()
+   pan.connect(ambient);engine.type='triangle';engine.connect(level);engine.start()
+   noise(level,'bandpass',275,.84)
+   motors.push({level,pan,engine})
+  }
+  const {level,pan,engine}=motors[i],car=near[i]
+  if(paused||!car||car.d>14){smooth(level,0);continue}
+  const {dx,dz,d,v}=car
+  pan.pan.setTargetAtTime(Math.tanh((dx*Math.cos(bearing)-dz*Math.sin(bearing))/5),ctx.currentTime,.16)
+  engine.frequency.setTargetAtTime(44+v*9+i*3,ctx.currentTime,.13)
+  smooth(level,(sheltered?.035:.122)*(1-d/14)**2*(.36+.15*v))
+ }
+}
+export function listen(s,dt,walking,paused,cars,yaw) {
   lastUI=s.settings.ui ?? 0.5
   if(!ctx || ctx.state!=='running')return
   const home=s.world?s.x>18&&s.x<26&&s.z>16&&s.z<22:Math.abs(s.x)<6 && Math.abs(s.z)<4.5
   const sheltered=home||!!roomAt(s.x,s.z)
+  passing(s,cars,yaw,sheltered,paused)
   snowFilter.frequency.setTargetAtTime(!sheltered&&s.weather==='Snow'?1100:20000,ctx.currentTime,.17)
   const storm=s.weather==='Storm'
   const wet=storm || s.weather==='Rain'
@@ -134,7 +159,8 @@ export function listen(s,dt,walking,paused) {
   previous=sheltered
   step=Math.max(0,step-dt)
   if(walking && !step){
-    step=walking>4?.22:walking>2?.29:.43
+    const pace=s.walk?Math.hypot(s.walk.u,s.walk.v)/(s.walk.duration-s.walk.turn):1.6
+    step=(s.walk?.run?1.065:.805)/pace
     rustle(effects,sheltered?650:wet?1100:2100,0.19,home?0.15:0.27,random(-0.15,0.15))
     tone(effects,random(120,155),64,home?0.125:0.072,0.26)
   }

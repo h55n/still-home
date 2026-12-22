@@ -3,13 +3,23 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {tuning} from './config/tuning.ts'
 
-// Rigid, lightly chamfered pieces. The only shared material takes its colour
-// from each piece, so the embroidery and pockets cost no extra draw calls.
-const block=new RoundedBoxGeometry(1,1,1,1,.075)
+// Shared rounded cross sections, merged once per animated joint.
+const form=new T.SphereGeometry(.5,12,10).toNonIndexed()
+const sleeve=form.clone(),verts=sleeve.attributes.position
+for(let i=0;i<verts.count;i++){
+ const y=verts.getY(i)*2
+ const radius=(1+.09*y)*Math.pow(Math.max(.001,1-y*y),-.27)
+ verts.setXYZ(i,verts.getX(i)*radius,.5*Math.sign(y)*Math.pow(Math.abs(y),.78),verts.getZ(i)*radius)
+}
+sleeve.computeVertexNormals()
+const block=new RoundedBoxGeometry(1,1,1,2,.16)
+const equipment=new Set(['bundle','paper','can','bandage'])
 const cloth=new T.MeshLambertMaterial({vertexColors:true})
 const coal='#1D1D1D',umber='#27201B',clay='#685D4E',ash='#706457',linen='#B0A08D',
   alder='#3A372A',moss='#413C26',milk='#CCC0B0',amber='#EA9A36',sienna='#AB5E22'
 const {lerp:mix,smoothstep:ease}=T.MathUtils
+const humanScale=1.075,legLength=.36
+export const strideLength=run=>run?2.13:1.61
 const tau=Math.PI*2,half=Math.PI/2
 
 function joint(parent,name,x=0,y=0,z=0){
@@ -18,7 +28,8 @@ function joint(parent,name,x=0,y=0,z=0){
   return g
 }
 function piece(g,color,x,y,z,w,h,d,rz=0,rx=0){
-  const shape=block.clone()
+  const soft=['head','face','eyes','Pip','paw','tail','grip'].includes(g.name)
+  const shape=(soft?form:equipment.has(g.name)||Math.min(w,h,d)<.05?block:sleeve).clone()
   shape.scale(w,h,d);shape.rotateX(rx);shape.rotateZ(rz);shape.translate(x,y,z)
   const tint=new T.Color(color),n=shape.attributes.position.count
   const shades=new T.BufferAttribute(new Float32Array(n*3),3)
@@ -84,8 +95,10 @@ const colours={
 function wardrobe(root,name){
   const [fabric,accent,skin,hair,trim]=colours[name]
   const hollow=name==='hollow'
-  const hip=joint(root,'pelvis'),body=joint(hip,'coat'),head=joint(body,'head',0,.473,0)
+  const hip=joint(root,'pelvis'),body=joint(hip,'coat'),head=joint(body,'head',0,.523,0)
   const eyes=joint(head,'eyes',0,.163,.205),scarf=joint(body,'scarf',-.183,.428,-.159)
+  head.scale.set(.48,.64,.55)
+  piece(body,skin,0,.486,0,.16,.196,.16)
   piece(hip,umber,0,.019,0,.364,.154,.263)
   piece(body,fabric,0,.227,0,.414,.43,.293)
   piece(body,trim,0,.389,0,.439,.097,.309)
@@ -100,7 +113,7 @@ function wardrobe(root,name){
     piece(body,trim,.135*side,.203,.186,.134,.043,.031)
     piece(body,clay,.162*side,.31,-.158,.039,.239,.032)
   }
-  piece(body,accent,0,.447,0,.426,.102,.371)
+  piece(body,accent,0,.447,0,.344,.114,.30)
   piece(body,accent,-.143,.389,.171,.096,.169,.073,-.125)
   piece(scarf,accent,0,-.122,0,.092,.275,.055,.1)
   piece(scarf,hollow?ash:sienna,.01,-.215,0,.099,.034,.059,.1)
@@ -136,7 +149,12 @@ function wardrobe(root,name){
     if(name==='nell')piece(head,amber,side*.202,.089,.048,.034,.046,.027)
   }
   piece(head,hair,-.117,.284,.188,.15,.083,.061,-.16)
-  piece(head,hair,.124,.382,-.03,.181,.104,.309,-.05)
+  piece(head,hair,.124,.367,-.03,.181,.104,.309,-.05)
+  if(name==='player'){
+    piece(head,alder,0,.319,-.012,.48,.236,.465)
+    piece(head,moss,0,.259,.197,.46,.046,.305)
+    for(const side of [-1,1])piece(body,umber,side*.136,.364,.12,.052,.24,.054,side*.13)
+  }
   if(name==='kit'){
     piece(head,accent,0,.37,-.025,.471,.144,.446)
     piece(head,accent,0,.303,.208,.435,.034,.147)
@@ -146,19 +164,22 @@ function wardrobe(root,name){
     for(let i=0;i<5;i++)piece(body,alder,(i-2)*.084,-.059,-.16,.08,.195+i%3*.062,.073,(i-2)*.069)
   }
   const limbs=[-1,1].map(side=>{
-    const thigh=joint(hip,'thigh',side*.106,0,0),shin=joint(thigh,'shin',0,-.25,0)
-    const foot=joint(shin,'boot',0,-.25,0)
-    piece(thigh,hollow?alder:'#414247',0,-.11,0,.168,.29,.212)
-    piece(shin,moss,0,-.064,0,.159,.171,.197)
-    piece(shin,clay,0,-.165,0,.173,.066,.214)
-    piece(shin,umber,0,-.223,0,.175,.133,.213)
+    const thigh=joint(hip,'thigh',side*.096,0,0),shin=joint(thigh,'shin',0,-legLength,0)
+    const foot=joint(shin,'boot',0,-legLength,0)
+
+
+    piece(thigh,hollow?alder:'#414247',0,-.16,0,.178,.46,.194)
+    piece(shin,moss,0,-.09,0,.16,.314,.182)
+    piece(shin,clay,0,-.239,0,.173,.094,.214)
+    piece(shin,umber,0,-.313,0,.175,.176,.213)
     piece(foot,'#503829',0,-.024,.049,.184,.104,.308)
     piece(foot,coal,0,-.078,.05,.193,.044,.316)
-    const arm=joint(body,'sleeve',side*.27,.368,0),elbow=joint(arm,'cuff',0,-.236,0)
+    const arm=joint(body,'sleeve',side*.236,.368,0),elbow=joint(arm,'cuff',0,-.236,0)
     const hand=joint(elbow,'grip',0,-.222,0)
-    piece(arm,fabric,0,-.085,0,.157,.29,.217)
+    arm.scale.set(.89,1.17,.87)
+    piece(arm,fabric,0,-.085,0,.157,.353,.184)
     piece(arm,trim,0,.018,0,.16,.069,.222)
-    piece(elbow,fabric,0,-.069,0,.152,.245,.194)
+    piece(elbow,fabric,0,-.069,0,.152,.314,.178)
     piece(elbow,trim,0,-.156,0,.157,.057,.205)
     piece(hand,hollow?skin:'#AE7754',0,0,0,.134,.131,.151)
     piece(hand,skin,-side*.058,.005,.047,.049,.084,.068)
@@ -215,9 +236,9 @@ function animateHuman(rig,name){
     const extend=hit?arc(.27,.47,.52,.98):0
     const breath=Math.sin(t*(lie?1.57:3.14))*(1-down)
     const holding=clip==='carry'||!!carry
-    const bob=step?.043*Math.cos(phase*2):0
+    const bob=step?(running?.073:.041)*Math.max(0,Math.cos(phase*2)):0
     const limp=clip==='limp'?.105*Math.max(0,wave):0
-    const height=.591-Math.abs(bob)-limp-.24*reach-.056*work-.093*pain-.076*extend
+    const height=.787-Math.abs(bob)-limp-.24*reach-.056*work-.093*pain-.076*extend
     hip.position.set(.012*breath*(1-seat)+.014*chill,
       mix(mix(height,.112,sit),.204,Math.max(down,lie)),
       -.055*sit+.111*extend+.07*reach)
@@ -236,9 +257,9 @@ function animateHuman(rig,name){
       // Plant the sole through the first half of each travelled stride.
       const u=(p+(side>0?.5:0))%1
       const lift=step&&u>.5?Math.sin((u-.5)*tau):0
-      const z=step?(.19+(running?.082:0))*(u<.5?1-4*u:-Math.cos((u-.5)*tau)):0
-      const drop=height-.1-lift*(climb?.269:running?.19:.115)
-      const bend=Math.acos(Math.min(1,Math.hypot(z,drop)/.5))
+      const z=step?(strideLength(running)/(4*humanScale*tuning.coatWidthFactor))*(u<.5?1-4*u:-Math.cos((u-.5)*tau)):0
+      const drop=height-.1-(step?.103*Math.pow(Math.abs(z)/.55,2):0)-lift*(climb?.269:running?.19:.115)
+      const bend=Math.acos(Math.min(1,Math.hypot(z,drop)/(2*legLength)))
       const stride=step?side*Math.cos(phase):0
       thigh.rotation.x=mix(-Math.atan2(z,drop)-bend,-1.43,sit)
       shin.rotation.x=mix(2*bend,1.49,sit)
@@ -300,12 +321,30 @@ function animateHuman(rig,name){
 export function actor(name='player'){
   const root=new T.Group()
   root.name=name
-  if(name==='player')root.scale.set(tuning.coatWidthFactor,1,tuning.coatWidthFactor)
+  if(name!=='pip')root.scale.set(tuning.coatWidthFactor,1,tuning.coatWidthFactor).multiplyScalar(humanScale)
   const animate=name==='pip'?pip(root):animateHuman(wardrobe(root,name),name)
   finish(root)
-  root.userData.pose=(clip='idle',seconds=0,progress,carry='')=>{
+  // Blend only changes of locomotion state. Within a stride the analytic
+  // ankle placement must follow distance without a low-pass delay.
+  const joints=[]
+  if(name==='player')root.traverse(o=>{
+    if(o.isGroup&&o!==root)joints.push({o,q:o.quaternion.clone(),v:o.position.clone()})
+  })
+  let previous='',since=0
+  root.userData.pose=(clip='idle',seconds=0,progress,carry='',dt=0)=>{
+    const changed=clip!==previous
+    if(changed){
+      since=dt&&(walking.has(previous)||walking.has(clip))?.112:0
+      if(since)for(const {o,q,v} of joints){q.copy(o.quaternion);v.copy(o.position)}
+    }
+    previous=clip
     const [frames,fps]=tuning.art.animation[clip]??[8,8]
     animate(clip,seconds,progress??(seconds*fps/frames)%1,carry)
+    if(since>0){
+      since=dt?Math.max(0,since-dt):0
+      const weight=ease(since,0,.112)
+      for(const {o,q,v} of joints){o.quaternion.slerp(q,weight);o.position.lerp(v,weight)}
+    }
   }
   root.userData.pose()
   return root
