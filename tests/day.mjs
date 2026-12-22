@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 execFileSync(process.execPath,['tests/proofs.mjs','journey'],{stdio:'inherit'})
-const route=JSON.parse(fs.readFileSync('screenshots/gates/journey/route.json'))
+const route=JSON.parse(fs.readFileSync('screenshots/v5/journey/route.json'))
 const end=route.find(s=>s.value==='ending')
 assert.equal(end.held,30)
 assert.equal(end.day,31)

@@ -2,18 +2,10 @@
 export function journey(){
  const R=window.review,p=R.state()
  function* go(x,z){
-  const seen=new Set(),q=[[p.x,p.z,[]]]
-  let path
-  for(const [a,b,steps] of q){
-   if(Math.max(Math.abs(a-x),Math.abs(b-z))===1){path=steps;break}
-   for(const [i,j] of [[0,1],[1,0],[0,-1],[-1,0]]){
-    const k=(a+i)+','+(b+j)
-    if(seen.has(k)||R.blocked(p,a+i,b+j))continue
-    seen.add(k);q.push([a+i,b+j,[...steps,[i,j]]])
-   }
-  }
+  const path=R.routeTo(p,{x,z},true)
   if(!path)throw Error('No route '+x+' '+z)
-  for(const [i,j] of path){
+  for(const tile of path){
+   const i=tile.x-p.x,j=tile.z-p.z
    const f=p.run.foe
    if(f.hp>0&&f.active&&Math.hypot(f.x-p.x,f.z-p.z)<3.9){
     for(let hit=0;hit<3&&f.hp>0;hit++){
@@ -28,9 +20,15 @@ export function journey(){
     }
    }
    if(p.run.action)R.simulate(1)
+   // Wait at the kerb like the live route follower, without skipping a step.
+   for(let ticks=0;!R.game.traffic.canStep(tile.x,tile.z);ticks++){
+    if(ticks>=100)throw Error('Traffic blocked '+[p.x,p.z,tile.x,tile.z])
+    R.simulate(.1)
+   }
    R.move(p,i-j,-i-j,true)
    if(!p.walk)throw Error('Blocked '+[p.day,p.x,p.z,p.run.action?.id,p.screen,p.health])
    R.simulate(p.walk.duration+.001)
+   if(p.x!==tile.x||p.z!==tile.z)throw Error('Missed step '+[tile.x,tile.z])
   }
   R.aim(p,x,z)
  }
@@ -45,18 +43,21 @@ export function journey(){
   R.action('enter')
   yield 'zero'
   for(const d of [3,5,12,10]){R.simulate(d);yield 'intro-'+p.opening}
-  use();yield 'discovery';use();use()
+  use();yield 'discovery';R.simulate(1.501);R.simulate(1.501)
   for(let day=1;day<=30;day++){
    if(day===1){
-    yield* go(20,21);use();use();use()
-    yield* go(25,20);use();R.action('e');R.simulate(.75);yield 'repair';R.simulate(.75);use()
+    yield* go(20,21);use();R.simulate(1.501);R.simulate(1.501)
+    yield* go(25,20);use();R.simulate(.75);yield 'repair';R.simulate(.751);R.simulate(1.501)
    }else{
     yield* go(52,18);use('q');use('q')
    }
    yield* go(35,17);use()
    if(p.water<9){yield* go(60,20);use()
-   if(day===1)use()
-   yield* go(25,23);use()}
+   if(day===1&&p.progress.M02!==1)throw Error('No pump pickup')
+   yield* go(25,23)
+   if(day===1&&p.progress.M02!==2)throw Error('Return journey did not advance')
+   use()
+   if(day===1&&p.progress.M02!==3)throw Error('Water not delivered')}
    if(!p.run.fixed){yield* go(25,20);use('e')}
    if(!p.run.fixed)throw Error('No brace '+[day,p.bag.parts,p.run.carry,p.message,p.wound,p.health])
    yield* go(19,17);use('q')
