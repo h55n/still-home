@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url'
 import fs from 'node:fs'
 const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
 try{
-const dir='screenshots/gates/'+process.argv[2]+'/'
+const dir='screenshots/v5/'+process.argv[2]+'/'
 fs.mkdirSync(dir,{recursive:true})
 const page=await b.newPage({viewport:{width:1280,height:720}})
 const errors=[];page.on('pageerror',e=>{errors.push(e);console.error(e.stack)})
@@ -39,7 +39,7 @@ if(process.argv[2]==='missions'){
  for(let i=0;i<28;i++){
   const m=await page.evaluate(i=>{
    review.reset();window.s=review.state()
-   const m=review.jobs[i];s.day=m.days[0];s.wood=3;s.bag.parts=2;s.plots[2].growth=100
+   const m=review.jobs[i];s.day=m.days[0];s.wood=3;s.bag.parts=2;s.plots[2].crop='Carrot';s.plots[2].growth=100
    if(i===8)s.run.carry='water'
    if(i===27)s.run.fixed=true
    if(m.after)s.progress[m.after]=3
@@ -127,7 +127,7 @@ if(process.argv[2]==='endings'){
  for(const type of ['pass','local','silent','death']){
   await page.evaluate(type=>{
    review.reset();window.s=review.state()
-   Object.assign(s,{day:30,minute:1260,x:25,z:19,face:[0,-1],call:type,outsideKey:true,made:true,ira:true})
+   s.progress.M28=3;Object.assign(s,{day:30,minute:1260,x:25,z:19,face:[0,-1],call:type,outsideKey:true,made:true,ira:true})
    if(type==='pass')Object.assign(s.progress,{M22:3,M23:3,M24:3})
    if(type==='death'){s.health=0;review.simulate(.2);review.simulate(2.1)}
    else{review.action('e');review.simulate(10.01);review.simulate(1)}

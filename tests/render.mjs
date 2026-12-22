@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {tuning} from '../src/config/tuning.ts'
-const dir='screenshots/gates/verify/'
+const dir='screenshots/v5/verify/'
 fs.mkdirSync(dir,{recursive:true})
 const forbidden=/PerspectiveCamera|OrbitControls|MapControls|TrackballControls|PointerLockControls|\b(?:cam|camera)\.(?:position|rotation|lookAt|quaternion|fov|zoom\s*=)|new (?:THREE|T)\.OrthographicCamera/
 for(const f of fs.readdirSync('src',{recursive:true})){
@@ -24,6 +24,7 @@ try{
  await p.keyboard.press('Enter')
  const result=await p.evaluate(()=>{
   const g=review.game,r=g.rig
+  r.setZoom(1)
   review.step(0)
   const heights=[],copies=[]
   g.player.userData.pose('idle',0,0)
@@ -54,15 +55,22 @@ try{
   g.player.visible=true
   const roundtrip=r.pick(.5,.5)
   r.setZoom(4);r.check();const max=r.zoom()
-  r.setZoom(-1);r.check()
-  return {capture,heights,percent:heights[0]/10.8,max,min:r.zoom(),roundtrip,orthographic:r.cam.isOrthographicCamera}
+  r.follow(pos.x,pos.z,0,1/60)
+  if(!(r.cam.fov<18&&r.cam.fov>9))throw Error('zoom failed to ease')
+  r.follow(pos.x,pos.z,0,0)
+  if(r.cam.fov>=8)throw Error('close lens')
+  r.setZoom(-1);r.follow(pos.x,pos.z,0,0);r.check()
+  if(r.cam.fov<=21)throw Error('survey lens')
+  const min=r.zoom()
+  r.setZoom(1);r.follow(pos.x,pos.z,0,0)
+  return {capture,heights,percent:heights[0]/10.8,max,min,roundtrip,perspective:r.cam.isPerspectiveCamera,pitch:-r.cam.rotation.x*180/Math.PI,fov:r.cam.fov}
  })
  fs.writeFileSync(dir+'corners.jpg',Buffer.from(result.capture.split(',')[1],'base64'))
  delete result.capture
  console.log(result)
- assert(result.orthographic&&result.max===1.5&&result.min===1)
- assert(Math.max(...result.heights)-Math.min(...result.heights)<=1)
- assert(Math.abs(result.percent-10.7)<.35)
+ assert(result.perspective&&result.pitch===42&&Math.abs(result.fov-18)<.0001&&result.max===2.4&&result.min===.8)
+ assert(result.heights.every(h=>h>0)&&Math.min(...result.heights.slice(2))>Math.max(...result.heights.slice(0,2)))
+ assert(Math.abs(result.heights.reduce((a,h)=>a+h,0)/43.2-10.7)<1.2)
  assert.deepEqual(result.roundtrip,[22,21])
  for(const [keys,z] of [[['a','s'],25],[['d','w'],21]]){
   await p.evaluate(([keys])=>{
