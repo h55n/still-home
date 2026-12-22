@@ -1,5 +1,5 @@
 # Thirty-day scope
-The playable loop stops expanding at Wren cottage, the yellow house, the baker's cottage and Vale Oil. Three crops, six meals and one family of night visits support the month. Keep the mill, railway, pond, remote store, warehouses, garages and farms as scenery for this release.
+The browser build now connects all fifteen districts, 28 story missions, three campaign outcomes and two repeatable delivery contracts. The main road supports assisted freight driving.
 
 ## Deferred beyond this slice
 - Additional rooms, distant supply routes, other interiors, house extensions and a larger community.
@@ -9,7 +9,7 @@ The playable loop stops expanding at Wren cottage, the yellow house, the baker's
 
 # Next work
 1. Verify the current build on additional GPUs and desktop browsers. Measure 1080p frame pacing, GPU memory and load times before expanding the world. Profile foliage overdraw and fixed shadow cost.
-2. Add explicit portable save export, multiple slots and a tested migration from version one. Require recovery of all placed items and history.
+2. Add portable export and import for the three existing browser checkpoints. Require recovery of all placed items and history.
 3. Improve near-wall and tree fades, varying ground cover and wet highlights. Review the same eight frames at multiple zoom levels.
 4. Add rooms and enterable outbuildings only after testing reachable doors, prop collision and distinct reasons to return. Add new domestic animations, mobile companion behaviour, recipes and authored radio stories. Keep quiet days.
 5. Evaluate a native desktop wrapper or engine port after storage and performance tests. Require offline launch, upgrades without save loss and licensed distribution.

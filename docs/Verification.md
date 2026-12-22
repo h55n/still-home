@@ -1,3 +1,11 @@
+# Browser playtest
+
+Run `npm run verify` followed by `node tests/play.mjs`. The second test serves the built HTML on a temporary loopback port to an isolated Chrome profile. It uses real keyboard and mouse inputs with a stepped simulation clock. See [the play captures](../screenshots/play/).
+
+The first sequence starts with the shortwave. It checks the journal trail, a camera turn, trading food, fixing the roof and leaving by the porch. A checkpoint starts beside the pump with one empty slot in the cistern and the watcher gone. The player travels back by road and saves with two portions still in hand. Another checkpoint starts with a live watcher and tests quiet movement, detection, death and restarting. The separate 30-day journey uses the simulation driver to cross real tiles and check the ending.
+
+The route hint and click destination are temporary. Old saves with a carried can and no portion count load as three portions. The simulation tests also cover setting down a partial can and retrieving it after loading.
+
 # Gate evidence · 15 December 2026
 
 [Browse the gallery](../screenshots/gates/index.html) or [play the release](../build/Still%20Home.html). The whole-game plan and its original perspective baseline pictures are in [the approved document](Still-Home-Plan.md).
@@ -120,3 +128,26 @@ The renderer caches the stationary world, uses linear-depth reprojection during 
 The revised npm run verify completed successfully. All 20 sites remained reachable, the font loaded, the placed chair survived saving and reloading, and the shelter event triggered. The nine scenario captures were inspected. Gameplay code, save schema, control mapping and HUD placement are unchanged. The pulled-out chair is a visual offset only. The original collision footprint stays in place.
 
 </details>
+
+Run `node tests/traffic.mjs` for map pause, a Vale Oil preview, a Bell Yard crossing, return to the radio and day/night traffic captures. The 30-day driver uses the route planner and waits for vehicle clearance before stepping. The grid suite checks all mapped stops from the starting position.
+
+## Story and freight coverage
+
+The standard test suite now includes tests/missions.mjs. Run node tests/garden.mjs and node tests/freight.mjs after building to exercise seed switching, harvesting, manual restore, boarding, a reload en route and both cargo outcomes. The garden maturity capture stages growth and greenhouse restoration. The freight failure test supplies one fitting. The campaign test uses actual movement and a stepped clock. The alternate endings use prepared final-day states.
+
+
+## Northern expansion
+
+Run npm run verify for the campaign and northern simulation. Run node tests/expansion.mjs for the journal walk, first expedition, map route to the pickup, checkpoint during driving, parking and Wren breach. Browser tests use a local temporary origin. Screenshots go to screenshots/play. Additional browser scenarios are in tests/play.mjs, traffic.mjs, garden.mjs and freight.mjs.
+
+
+## Woodland and navigation update
+
+Run node tests/motion.mjs to compare consecutive step lengths over a tile boundary and sample the Pine Cut render loop. To check a previous release, pass a capture label and the previous HTML path. In a paired Chrome run on Intel UHD at a 1120 × 700 viewport the previous build averaged 18.6 FPS and this build 32.0 FPS over 120 measured frames. Browser load affects the result. Run node tests/atlas.mjs for drag, zoom, Locate, Fit, route preview and walking to the logging winch.
+
+## Seasonal checks
+
+After the build, run node tests/vista.mjs to capture the title, readable HUD, journal, search result, overview and five controlled lighting scenarios. The browser checks the selected water pump and reports console errors. The season and weather screenshots use review fixtures rather than a continuous playthrough. Use npm run verify for campaign coverage.
+
+## Convoy
+Run npm run verify for the 30 calls, 60 staged interactions with mid-task reloads, three flare outcomes and a separate 30-night run. The route test supplies resources and disables the pursuer. Run node tests/convoy-play.mjs after building for the opening battery, a staged second-day escort and a prepared final-day flare in Chrome. These scenarios use accelerated time.

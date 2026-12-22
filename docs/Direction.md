@@ -1,4 +1,12 @@
-# Approved direction · 1.0.0
+# Art contract v5 · Vale Oil
+
+The camera looks down 42° and faces 45°, 135°, 225° or 315°. The six lens settings run from 0.8× to 2.4× at a fixed camera offset. At 1× the 18° lens covers 26 metres at the target plane. The fixed offset follows with exponential damping and a 28-second drift. Start at 1× to show the route ahead. Brackets turn the view, movement follows the yaw and clicks intersect the ground plane. A quarter turn exchanges one wall. A half turn exchanges both.
+
+Vale Oil occupies the existing I region. The shop stays open from above. The separate pump canopy has an opening along the sightline when it would hide the player. The two shop strips, two canopy tubes and two street lights illuminate the night. Daylight follows the existing game clock. The station uses the full material, bloom and palette pass. The village shares screen-height focus, contact shading, grain and vignette with fewer samples.
+
+Run `npm run verify` for simulation, saves, the porch route and the ending. Run `node tests/forecourt.mjs` after the build to capture the WebGL canvas without the HUD in desktop Chrome at 1920 × 1080. Run `python tests/art_metrics.py` with Pillow and NumPy to measure those frames. Results go in `screenshots/v5`.
+
+## Historical direction · 1.0.0
 
 One 45° yaw, 33° downward pitch orthographic view. All 26 tiles across the baseline width stay the same size. Movement derives from yaw. Positive Z points toward the porch. Original block models, planked floors, warm wood, muted green, a low directional sun and a cutaway roof define Wren. Sun shadows use an orthographic depth pass. At a 16:9 aspect the standing silhouette targets 10.7% of height. The material pass adds mottling. A non-shadowing hemisphere fill and kitchen practical keep surfaces legible. See the private comparison in .qa/compare.jpg on the production machine. Trailer frames are excluded from releases.
 
@@ -32,3 +40,32 @@ A = post-apploytic game (720×900, 43.27 s), B = post (1280×720, 96.53 s), both
 Windows, i7-13700HX, 24 logical processors, 16 GB, Intel UHD and RTX 5050 Laptop listed in registry, ~256 GB free D drive. Node 24, Python 3.12, FFmpeg, Git, Chrome available. Godot and Blender absent from PATH. [Godot Windows](https://godotengine.org/download/windows/) offers native Vulkan and separate export templates, attractive for a larger editor-led project. [Unity](https://docs.unity3d.com/6000.0/Documentation/Manual/system-requirements.html) would add editor provisioning and licensing setup. Choose [Three WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) for controllable shaders, instancing and real depth, portable single-file distribution and deterministic simulation shared with Node tests. Trade native packaging and editor tools for custom collision, audio, materials and browser-managed storage. [Poly Haven](https://polyhaven.com/license) considered for surfaces. Original procedural art keeps grain scale and palette consistent without external downloads.
 
 </details>
+
+## Traffic and access
+
+The highway runs through Yellow House, Wren, Flour Row, Vale Oil and Lime Street. Two lanes carry twelve vehicles. Approaching traffic brakes for the next step and an occupied lane holds a crossing until the truck clears. The west bay at Vale Oil has a stationary maintenance vehicle. Moving traffic restarts on reload and does not consume the saved event seed. Players walk and cannot drive the trucks.
+
+The map is north-up. The large map pauses the game and previews a route from the same cells used for walking. Building doors route directly onto the threshold. Named fixtures stop the walk within reach, leaving the action to the player.
+
+## Village finishes
+
+Each of the thirteen outlying buildings has district-specific surfaces, equipment and wall assemblies. World-scale wood fibres, roughness changes, scuffed edges and wet asphalt use local procedural noise. Plants change silhouette as they grow. These remain stylized real-time models. The browser loads no reference footage or external textures.
+
+
+## Northern expansion
+
+Wren uses staggered oak boards and a replaceable four-pane window on the south cutaway wall. The northern workshops share the diagonal cutaway camera. A gold ring marks the next machine in each open expedition. Vehicle controls take the place of the five walking actions when seated.
+
+
+## Woodland and navigation update
+
+Trees use original folded leaf clusters and layered conifers. The camera remains a fixed diagonal. The dark north-up survey uses the actual walking cells, pale roads, amber landmarks and a turquoise route. Only the survey pans freely. Internal render resolution can ease down to 75% per dimension on slow frames while text and map controls remain at native resolution.
+
+## Seasonal pass
+
+The visual references below informed the design. The runtime uses original art, place names and survey data.
+
+- [Horizon Forbidden West](https://blog.playstation.com/2021/11/22/horizon-forbidden-west-an-authentic-world/) gives each settlement a livelihood. Alder Vale uses trade markers, preserving jars, seed labels and repaired roofs to show what happens at each location.
+- [Ghost of Tsushima](https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/) coordinates environmental motion. The valley uses a spatial wind wave for foliage, a changing sun, haze and weather-dependent precipitation. Keep course guidance separate from weather so the route stays clear when the wind changes.
+- [Assassin’s Creed Shadows](https://www.ubisoft.com/en-us/game/assassins-creed/news/4GKS1MvpHS3f7ebKWfxHmt) changes map detail by zoom level. The overview here shows 20 districts. At 1.8× the selected district gains local markers. Search previews the next destination before spending travel time.
+- [The Last of Us Part II](https://www.playstation.com/en-us/games/the-last-of-us-part-ii/accessibility/) offers adjustable interface readability. Alder Vale pairs segmented meters with labels and values, with a persistent large text preference.
